@@ -1,0 +1,8 @@
+{
+  "label": "Fire Stick",
+  "settings": {
+    "filecache.memorysize": 128,
+    "filecache.readfactor": 600,
+    "addons.updatemode": 0
+  }
+}
