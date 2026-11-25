@@ -6,7 +6,7 @@ A personal Kodi repository that installs a lean POV-based setup (POV, Magneto, A
 
 | Add-on | What it does |
 |---|---|
-| `repository.jgrice` | Your repo. Also points Kodi at kodifitzwell's repo (POV, Magneto) and Hooty's repo (Arctic Horizon 2 and its helpers), so they install and update from the source. |
+| `repository.jgrice` | Your repo. Your repo. Also points Kodi at kodifitzwell's repo (POV, Magneto) and Hooty's repo (Arctic Horizon 2 and its helpers), so they install and update straight from their sources. |
 | `script.jgrice.pack.firestick` ("Justin's Pack (Fire Stick)") | Empty add-on whose `<requires>` list is the add-on set: **POV + Magneto + Arctic Horizon 2**. Opening it sets up the device (128 MB cache, 6x read factor, safe update mode, POV home screen) and has a TorBox / Trakt sign-in shortcut. |
 | `script.jgrice.pack.pc` ("Justin's Pack (PC)") | Same add-on set for Windows, with a 512 MB cache. |
 
@@ -46,3 +46,4 @@ Each pack lives in its own folder under `src/`:
 Devices pick up the new pack version on their next add-on update check and install any newly listed add-ons. Removing an add-on from the list does not uninstall it from devices.
 
 If you change `repository.jgrice` itself, bump its version too.
+
