@@ -4,10 +4,12 @@ Kodi starts this right after the pack is installed or updated, and at every logi
 - Device not set up yet: once Kodi is idle, offer setup.
 - Pack updated since setup: offer to apply the new version's settings (asked once per version).
 - Arctic Horizon 2 active: apply the pack's skin options (hide the skin's own search icon).
+- Then keeps running: pre-loads home screen widget artwork while Kodi is idle (prewarm.py).
 """
 import xbmc
 
 import packlib
+import prewarm
 
 monitor = xbmc.Monitor()
 
@@ -35,3 +37,5 @@ elif packlib.applied_version() != packlib.VERSION and wait_until_idle():
 for _ in range(300):
     if packlib.apply_skin_settings() or monitor.waitForAbort(2):
         break
+
+prewarm.loop(monitor)
