@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<shortcuts>
+    <shortcut>
+        <label>POV Settings</label>
+        <label2>POV</label2>
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>RunPlugin(plugin://plugin.video.pov/?mode=open_settings)</action>
+    </shortcut>
+    <shortcut>
+        <label>My Services</label>
+        <label2>POV</label2>
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>RunPlugin(plugin://plugin.video.pov/?mode=myservices)</action>
+    </shortcut>
+    <shortcut>
+        <label>Clear Caches</label>
+        <label2>POV</label2>
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.clear_info",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>View Modes</label>
+        <label2>POV</label2>
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.set_view_modes",return)</action>
+    </shortcut>
+</shortcuts>
