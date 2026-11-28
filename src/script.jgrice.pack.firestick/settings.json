@@ -52,5 +52,6 @@
       "UseBackgroundVideo": false,
       "Textboxes.DisableAutoscroll": true
     }
-  }
+  },
+  "keymap": "<keymap>\n  <!-- Fire TV remote: hold the centre button, or press the menu (three lines) button, for the context menu -->\n  <global>\n    <keyboard>\n      <return mod=\"longpress\">ContextMenu</return>\n      <enter mod=\"longpress\">ContextMenu</enter>\n      <menu>ContextMenu</menu>\n    </keyboard>\n  </global>\n</keymap>\n"
 }
