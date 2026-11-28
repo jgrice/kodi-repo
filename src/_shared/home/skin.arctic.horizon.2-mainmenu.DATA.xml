@@ -25,6 +25,14 @@
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.search",return)</action>
     </shortcut>
     <shortcut>
+        <label>POV</label>
+        <label2>POV</label2>
+        <defaultID>povmain</defaultID>
+        <icon>special://skin/extras/icons/circle-play.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main",return)</action>
+    </shortcut>
+    <shortcut>
         <label>Settings</label>
         <label2>POV</label2>
         <defaultID>povsettings</defaultID>
