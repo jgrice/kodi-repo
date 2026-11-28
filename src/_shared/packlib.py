@@ -83,7 +83,33 @@ def apply_settings(cfg):
             failed.append("POV settings (POV not installed)")
     for addon_id in cfg.get("disable_addons", []):
         jsonrpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
+    ensure_pov_fast_mode()
     return failed
+
+
+POV_ADDON_XML = "special://home/addons/plugin.video.pov/addon.xml"
+
+
+def ensure_pov_fast_mode():
+    """POV's 'reuse language invoker' keeps it loaded between screens (much faster menus).
+    POV ships with it on; this turns it back on if it was switched off. Takes effect after a restart.
+    Returns True if it had to be changed."""
+    if not xbmcvfs.exists(POV_ADDON_XML):
+        return False
+    f = xbmcvfs.File(POV_ADDON_XML)
+    text = f.read()
+    f.close()
+    if "<reuselanguageinvoker>false</reuselanguageinvoker>" not in text:
+        return False
+    f = xbmcvfs.File(POV_ADDON_XML, "w")
+    f.write(text.replace("<reuselanguageinvoker>false</reuselanguageinvoker>",
+                         "<reuselanguageinvoker>true</reuselanguageinvoker>"))
+    f.close()
+    try:
+        xbmcaddon.Addon("plugin.video.pov").setSetting("reuse_language_invoker", "true")
+    except RuntimeError:
+        pass
+    return True
 
 
 ADVANCED_MARK = "<!-- managed by Justin's Pack -->"
@@ -164,6 +190,30 @@ def set_pov_folder_view():
     return True
 
 
+SKIN_MARKER = "special://profile/addon_data/%s/skin_applied" % ADDON.getAddonInfo("id")
+
+
+def apply_skin_profile(cfg):
+    """The pack's "skin" section (Fire Stick: lighter backgrounds). Applied once per pack
+    version, so changes made by hand in the skin settings stick until the next update."""
+    done = ""
+    if xbmcvfs.exists(SKIN_MARKER):
+        f = xbmcvfs.File(SKIN_MARKER)
+        done = f.read().strip()
+        f.close()
+    if done == VERSION:
+        return
+    skin = cfg.get("skin", {})
+    for name, value in skin.get("strings", {}).items():
+        xbmc.executebuiltin("Skin.SetString(%s,%s)" % (name, value))
+    for name, on in skin.get("bools", {}).items():
+        xbmc.executebuiltin("Skin.SetBool(%s)" % name if on else "Skin.Reset(%s)" % name)
+    xbmcvfs.mkdirs("special://profile/addon_data/%s/" % ADDON.getAddonInfo("id"))
+    f = xbmcvfs.File(SKIN_MARKER, "w")
+    f.write(VERSION)
+    f.close()
+
+
 def apply_skin_settings():
     """Skin settings only take while Arctic Horizon 2 is the active skin; returns True once set."""
     if xbmc.getSkinDir() != SKIN:
@@ -171,6 +221,7 @@ def apply_skin_settings():
     for name in SKIN_BOOLS:
         if not xbmc.getCondVisibility("Skin.HasSetting(%s)" % name):
             xbmc.executebuiltin("Skin.SetBool(%s)" % name)
+    apply_skin_profile(load_config())
     return set_pov_folder_view()
 
 
@@ -284,12 +335,26 @@ def setup_done():
     return xbmcvfs.exists(FIRST_RUN_MARKER) or xbmcvfs.exists(SHORTCUTS_DATA + SKIN + "-mainmenu.DATA.xml")
 
 
+def check_for_updates():
+    """Ask Kodi to re-read every repository now; with auto-update on, new versions install by themselves."""
+    xbmc.executebuiltin("UpdateAddonRepos")
+    xbmcgui.Dialog().notification(NAME, "Checking for updates. New versions install automatically.",
+                                  xbmcgui.NOTIFICATION_INFO, 5000)
+
+
+def clear_caches():
+    """POV's 'clear all cache' (lists, metadata, scraper results): fixes stuck or stale rows."""
+    xbmc.executebuiltin("RunPlugin(plugin://plugin.video.pov/?mode=clear_all_cache)")
+
+
 def menu():
-    choice = xbmcgui.Dialog().select(NAME, [
+    choice = xbmcgui.Dialog().select("%s  v%s" % (NAME, VERSION), [
         "Set up this device",
         "Sign in to TorBox / Trakt",
         "Reset home screen",
         "POV settings",
+        "Clear caches (fixes stuck or stale rows)",
+        "Check for updates now",
     ])
     if choice == 0:
         if set_up_device():
@@ -300,6 +365,10 @@ def menu():
         reset_home()
     elif choice == 3:
         open_pov_settings()
+    elif choice == 4:
+        clear_caches()
+    elif choice == 5:
+        check_for_updates()
 
 
 def wait_for_quiet(seconds=3):
