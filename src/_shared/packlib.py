@@ -84,7 +84,27 @@ def apply_settings(cfg):
     for addon_id in cfg.get("disable_addons", []):
         jsonrpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
     ensure_pov_fast_mode()
+    write_keymap(cfg)
     return failed
+
+
+KEYMAP_PATH = "special://profile/keymaps/jgrice-pack.xml"
+
+
+def write_keymap(cfg):
+    """The pack's remote-control keymap (Fire Stick: long-press Select = context menu).
+    Lives in its own file, so it never clashes with other keymaps; removed if the profile drops it."""
+    content = cfg.get("keymap")
+    if not content:
+        if xbmcvfs.exists(KEYMAP_PATH):
+            xbmcvfs.delete(KEYMAP_PATH)
+            xbmc.executebuiltin("Action(reloadkeymaps)")
+        return
+    xbmcvfs.mkdirs("special://profile/keymaps/")
+    f = xbmcvfs.File(KEYMAP_PATH, "w")
+    f.write(content)
+    f.close()
+    xbmc.executebuiltin("Action(reloadkeymaps)")
 
 
 POV_ADDON_XML = "special://home/addons/plugin.video.pov/addon.xml"
