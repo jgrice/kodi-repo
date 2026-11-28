@@ -37,7 +37,7 @@ def strip_decl(xml):
 # ---------- our own add-ons (src/) ----------
 
 def build_own(out):
-    entries, repo_zip = [], None
+    entries, repo_zip, pack_zips = [], None, []
     for folder in sorted(p for p in SRC.iterdir() if p.is_dir() and not p.name.startswith("_")):
         xml = (folder / "addon.xml").read_text(encoding="utf-8").replace("{SITE_URL}", DATA)
         root = ET.fromstring(xml.encode("utf-8"))
@@ -60,8 +60,10 @@ def build_own(out):
         entries.append(strip_decl(xml))
         if aid.startswith("repository."):
             repo_zip = zpath
+        else:
+            pack_zips.append(zpath)
         print(f"built   {aid} {ver}")
-    return entries, repo_zip
+    return entries, repo_zip, pack_zips
 
 
 def build():
@@ -73,7 +75,7 @@ def build():
             previous.mkdir()
         OUT.mkdir()
         try:
-            own, repo_zip = build_own(OUT)
+            own, repo_zip, pack_zips = build_own(OUT)
         except BaseException:
             shutil.rmtree(OUT)  # leave the last good build in place on any failure
             shutil.move(str(previous), OUT)
@@ -85,9 +87,14 @@ def build():
     (OUT / "addons.xml.md5").write_text(hashlib.md5(addons.encode("utf-8")).hexdigest())
 
     # Kodi's File manager browses the Pages site root, so put the repo zip there with a link page.
-    shutil.copy(repo_zip, OUT / repo_zip.name)
+    # The pack zips go there too, so a device that can't update from the repo can
+    # "Install from zip file" the latest pack directly.
+    links = []
+    for z in [repo_zip] + pack_zips:
+        shutil.copy(z, OUT / z.name)
+        links.append(f'<a href="{z.name}">{z.name}</a><br>')
     (OUT / "index.html").write_text(
-        f'<!DOCTYPE html><html><body><a href="{repo_zip.name}">{repo_zip.name}</a></body></html>\n')
+        "<!DOCTYPE html><html><body>\n" + "\n".join(links) + "\n</body></html>\n")
     (OUT / ".nojekyll").write_text("")
     print(f"site ready in {OUT}  ->  {SITE} (Kodi data from {DATA})")
 
