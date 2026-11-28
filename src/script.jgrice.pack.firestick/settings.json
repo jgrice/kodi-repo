@@ -25,7 +25,8 @@
     "nextep.sort_type": "1",
     "nextep.sort_order": "0",
     "results_quality_movie": "SD, 720p, 1080p, 4K",
-    "results_quality_episode": "SD, 720p, 1080p, 4K"
+    "results_quality_episode": "SD, 720p, 1080p, 4K",
+    "torrent.display.uncached": "true"
   },
   "disable_addons": [
     "service.xbmc.versioncheck"
