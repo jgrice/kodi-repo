@@ -33,6 +33,14 @@
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.settings",return)</action>
     </shortcut>
     <shortcut>
+        <label>Kodi Settings</label>
+        <label2>Kodi</label2>
+        <defaultID>kodisettings</defaultID>
+        <icon>special://skin/extras/icons/gears.png</icon>
+        <thumb />
+        <action>ActivateWindow(Settings)</action>
+    </shortcut>
+    <shortcut>
         <label>Justin's Pack</label>
         <label2>Setup</label2>
         <defaultID>jgricepack</defaultID>

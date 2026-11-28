@@ -355,6 +355,7 @@ def menu():
         "POV settings",
         "Clear caches (fixes stuck or stale rows)",
         "Check for updates now",
+        "Kodi settings",
     ])
     if choice == 0:
         if set_up_device():
@@ -369,6 +370,8 @@ def menu():
         clear_caches()
     elif choice == 5:
         check_for_updates()
+    elif choice == 6:
+        xbmc.executebuiltin("ActivateWindow(Settings)")
 
 
 def wait_for_quiet(seconds=3):
