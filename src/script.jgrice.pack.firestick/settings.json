@@ -19,7 +19,7 @@
     "autoscrape_next_episode": "true",
     "subtitles.subs_action": "0",
     "subtitles.auto_enable": "false",
-    "widget_hide_watched": "true",
+    "widget_hide_watched": "false",
     "debug.enabled": "false",
     "page_limit": "40",
     "nextep.sort_type": "1",
