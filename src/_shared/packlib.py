@@ -86,12 +86,24 @@ def apply_settings(cfg):
     return failed
 
 
+ADVANCED_MARK = "<!-- managed by Justin's Pack -->"
+
+
 def write_advancedsettings(cfg):
-    """Returns True if a new advancedsettings.xml was written (needs a Kodi restart)."""
+    """Returns True if advancedsettings.xml was written or changed (needs a Kodi restart).
+    Never touches a file the pack didn't write (no marker line)."""
     content = cfg.get("advancedsettings")
     path = "special://profile/advancedsettings.xml"
-    if not content or xbmcvfs.exists(path):
+    if not content:
         return False
+    content = ADVANCED_MARK + "\n" + content
+    if xbmcvfs.exists(path):
+        f = xbmcvfs.File(path)
+        current = f.read()
+        f.close()
+        pack_written = ADVANCED_MARK in current or "<imageres>540</imageres>" in current  # 1.x files had no marker
+        if current.replace(ADVANCED_MARK + "\n", "") == cfg["advancedsettings"] or not pack_written:
+            return False
     f = xbmcvfs.File(path, "w")
     f.write(content)
     f.close()
