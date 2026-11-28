@@ -41,5 +41,16 @@
       "en",
       "eng"
     ]
+  },
+  "skin": {
+    "strings": {
+      "BackgroundStyle": "Image"
+    },
+    "bools": {
+      "TMDbHelper.EnableBlur": false,
+      "TMDbHelper.EnableCrop": false,
+      "UseBackgroundVideo": false,
+      "Textboxes.DisableAutoscroll": true
+    }
   }
 }
