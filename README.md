@@ -21,16 +21,17 @@ If you use a different repo name, change `site_url` in `config.json` and rebuild
 
 ## Setting up a device (after base Kodi install)
 
-1. Settings > System > Add-ons: turn on **Unknown sources**.
+1. Settings > System > Add-ons: turn on **Unknown sources** (say Yes to the warning).
 2. Settings > File manager > Add source: `https://jgrice.github.io/kodi-repo/`, name it `jgrice`.
-3. Add-ons > Install from zip file > `jgrice` > `repository.jgrice-….zip`.
-4. Add-ons > Install from repository > Justin's Kodi Repo > Program add-ons > **Justin's Pack (Fire Stick)** or **Justin's Pack (PC)** > Install. Kodi pulls in POV, Magneto and Arctic Horizon 2 with their dependencies.
-5. A **Welcome** prompt appears right after the pack installs (and again at each Kodi start until setup is done). Choose **Set up**; or later, open the pack from Program add-ons and choose **Set up this device**. It applies the settings, installs the POV home screen and switches to Arctic Horizon 2 (answer **Yes** when Kodi asks to keep the skin).
-6. After setup it offers to sign in; or open the pack and choose **Sign in to TorBox / Trakt**. This opens POV's My Services list: pick TorBox, scan the QR code with your phone (or enter the code at the address shown), then do the same for Trakt. No keys or tokens ship in the pack.
+3. Add-ons > Install from zip file > `jgrice` > `repository.jgrice-….zip`. Wait for "Add-on installed".
+4. Add-ons > Install from repository > Justin's Kodi Repo > Program add-ons > **Justin's Pack (Fire Stick)** or **(PC)** > Install > OK. Kodi downloads POV, Magneto, Arctic Horizon 2 and their helpers (a minute or two). If Kodi asks to switch to Arctic Horizon 2, either answer is fine.
+5. When everything has finished installing, **Welcome! Set up this … now?** appears. Choose **Set up**. A small progress note shows each step; the skin switches to Arctic Horizon 2 and the home screen appears (Search, POV, TV Shows, Movies, Anime, Settings).
+6. **Last step: sign in to TorBox and Trakt?** Choose **Sign in**, pick TorBox, scan the QR code; it then offers Trakt. Choose **Later** to do it from Settings > Sign In.
+7. Fire Stick only: **All done. Restart Kodi once**. Restart it.
 
-The pack menu (Program add-ons, or the Justin's Pack item on the home bar) also has **Clear caches** (fixes stuck rows) and **Check for updates now**.
+If the Welcome prompt never appears, open Settings (home bar) or Program add-ons > Justin's Pack > **Set up this device**. Choose **Not now** on the Welcome prompt and it asks again at the next Kodi start.
 
-Choose **Reset home screen** any time to go back to the standard layout after experimenting. To sign a device out (e.g. a stick you're giving away), use the same menu and pick the signed-in service.
+Updates: Settings > **Check for Updates** (shows progress and the result). Pack zips are also on the `jgrice` source for Install from zip file.
 
 ## Changing what devices get
 

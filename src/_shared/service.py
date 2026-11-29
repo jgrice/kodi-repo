@@ -27,7 +27,9 @@ def wait_until_idle():
 
 
 if not packlib.setup_done():
-    if wait_until_idle():
+    # Right after install Kodi is still downloading POV, the skin and their helpers, and may be
+    # asking about switching skin. Wait for all of that before the Welcome prompt.
+    if packlib.wait_for_addons() and wait_until_idle():
         packlib.menu_first_run()
 elif packlib.applied_version() != packlib.VERSION and wait_until_idle():
     packlib.offer_updated_settings()

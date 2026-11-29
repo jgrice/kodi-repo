@@ -250,34 +250,109 @@ def apply_skin_settings():
     return set_pov_folder_view()
 
 
+REQUIRED_ADDONS = ("plugin.video.pov", "script.module.magneto", SKIN, "script.skinshortcuts", "script.skinvariables")
+BUSY = ("System.HasActiveModalDialog | Window.IsActive(busydialog) | Window.IsActive(busydialognocancel) "
+        "| Window.IsVisible(extendedprogressdialog) | Window.IsVisible(Custom_1198_Startup.xml)")
+
+
+def missing_addons():
+    return [a for a in REQUIRED_ADDONS if not xbmc.getCondVisibility("System.HasAddon(%s)" % a)]
+
+
+def wait_until(condition, seconds_quiet=3, timeout=600):
+    """Wait until condition() holds and Kodi shows nothing busy for seconds_quiet in a row.
+    Returns False on timeout or when Kodi is closing."""
+    monitor = xbmc.Monitor()
+    quiet = waited = 0
+    while waited < timeout * 2:
+        ok = condition() and not xbmc.getCondVisibility(BUSY)
+        quiet = quiet + 1 if ok else 0
+        if quiet >= seconds_quiet * 2:
+            return True
+        if monitor.waitForAbort(0.5):
+            return False
+        waited += 1
+    return False
+
+
+def wait_for_addons(timeout=900):
+    """First install: Kodi is still downloading POV, the skin and their helpers. Wait for all of them."""
+    return wait_until(lambda: not missing_addons(), seconds_quiet=5, timeout=timeout)
+
+
+def skin_ready():
+    return xbmc.getSkinDir() == SKIN and xbmc.getCondVisibility("Window.IsActive(home)")
+
+
+def wait_for_skin(timeout=240):
+    """Arctic Horizon 2 is active, on the home screen, and done with its first-start build/reload."""
+    return wait_until(skin_ready, seconds_quiet=5, timeout=timeout)
+
+
 def switch_to_skin():
+    """Make Arctic Horizon 2 the skin (no-op reload if it already is). Returns False if Kodi refused."""
     if xbmc.getSkinDir() == SKIN:
-        apply_skin_settings()
         xbmc.executebuiltin("ReloadSkin()")
         return True
-    # Kodi asks "Keep this change?" after switching; the user confirms on screen.
     return jsonrpc("Settings.SetSettingValue", setting="lookandfeel.skin", value=SKIN).get("result") is True
 
 
 def set_up_device(confirm=True):
+    """Full setup, in an order where nothing reloads the skin while a prompt is on screen:
+    settings, home layout, switch skin, wait for it, skin options (may reload once), wait again."""
     cfg = load_config()
     dialog = xbmcgui.Dialog()
     if confirm and not dialog.yesno(NAME, f"Set up this {cfg['label']}?\n"
-                        "Applies cache and update settings, installs the POV home screen "
+                        "Applies the settings, installs the POV home screen "
                         "and switches to Arctic Horizon 2. Replaces any custom home menu."):
         return False
+    progress = xbmcgui.DialogProgressBG()
+    progress.create(NAME, "Setting up: checking add-ons...")
+    if missing_addons() and not wait_for_addons(timeout=300):
+        progress.close()
+        dialog.ok(NAME, "Some add-ons are still missing: %s.\n"
+                        "Let Kodi finish installing (or install Justin's Pack again), then run "
+                        "Settings > Set Up This Device." % ", ".join(missing_addons()))
+        return False
+    progress.update(25, NAME, "Setting up: applying settings...")
     failed = apply_settings(cfg)
     needs_restart = write_advancedsettings(cfg)
+    progress.update(45, NAME, "Setting up: installing the home screen...")
     install_home_layout()
-    if failed:
-        dialog.ok(NAME, "These settings could not be set:\n" + ", ".join(failed))
     mark_setup_done()
-    if not switch_to_skin():
-        dialog.ok(NAME, "Couldn't switch skin. Pick Arctic Horizon 2 under Settings > Interface > Skin.")
+    progress.update(60, NAME, "Setting up: switching to Arctic Horizon 2...")
+    progress.close()
+    switched = switch_to_skin()
+    if not switched or not wait_for_skin():
+        dialog.ok(NAME, "Couldn't switch to Arctic Horizon 2.\n"
+                        "Pick it under Kodi Settings > Interface > Skin, then run Settings > Reset Home Screen.")
+        return True
+    apply_skin_settings()  # may rebuild the skin's views and reload once
+    xbmc.Monitor().waitForAbort(2)
+    wait_for_skin()
+    if failed:
+        dialog.ok(NAME, "Setup finished, but these settings could not be set:\n" + ", ".join(failed))
     if needs_restart:
-        wait_for_quiet()
-        dialog.ok(NAME, "Restart Kodi once when you're done to finish setup (smaller artwork for faster scrolling).")
+        write_marker(RESTART_MARKER, "1")
     return True
+
+
+RESTART_MARKER = "special://profile/addon_data/%s/restart_needed" % ADDON.getAddonInfo("id")
+
+
+def write_marker(path, text):
+    xbmcvfs.mkdirs("special://profile/addon_data/%s/" % ADDON.getAddonInfo("id"))
+    f = xbmcvfs.File(path, "w")
+    f.write(text)
+    f.close()
+
+
+def finish_with_restart_notice():
+    """Ask for the one restart last, after sign-in, so it doesn't cut the flow short."""
+    if xbmcvfs.exists(RESTART_MARKER):
+        xbmcvfs.delete(RESTART_MARKER)
+        xbmcgui.Dialog().ok(NAME, "All done. Restart Kodi once to finish setup "
+                                  "(smaller artwork for faster scrolling).")
 
 
 def reset_home():
@@ -286,7 +361,8 @@ def reset_home():
         return
     install_home_layout()
     xbmcgui.Dialog().notification(NAME, "Home screen reset. Reloading the skin...", xbmcgui.NOTIFICATION_INFO, 4000)
-    switch_to_skin()
+    if switch_to_skin() and wait_for_skin():
+        apply_skin_settings()
 
 
 def open_pov_settings():
@@ -299,7 +375,10 @@ SERVICES = (("TorBox", "tb.token"), ("Trakt", "trakt.token"))
 
 def signed_in():
     """Which of TorBox / Trakt POV has a token for (read fresh each time)."""
-    pov = xbmcaddon.Addon("plugin.video.pov")
+    try:
+        pov = xbmcaddon.Addon("plugin.video.pov")
+    except RuntimeError:  # POV not installed (yet)
+        return {name: False for name, _ in SERVICES}
     return {name: bool(pov.getSetting(key)) for name, key in SERVICES}
 
 
@@ -357,8 +436,7 @@ def applied_version():
 
 
 def setup_done():
-    # Devices set up before the first-run marker existed already have the layout files.
-    return xbmcvfs.exists(FIRST_RUN_MARKER) or xbmcvfs.exists(SHORTCUTS_DATA + SKIN + "-mainmenu.DATA.xml")
+    return xbmcvfs.exists(FIRST_RUN_MARKER)
 
 
 REPO_ADDONS_XML = "https://raw.githubusercontent.com/jgrice/kodi-repo/main/docs/addons.xml"
@@ -453,9 +531,10 @@ def clear_caches():
     xbmc.executebuiltin("RunPlugin(plugin://plugin.video.pov/?mode=clear_all_cache)")
 
 
-def set_up_and_sign_in():
-    if set_up_device():
+def set_up_and_sign_in(confirm=True):
+    if set_up_device(confirm=confirm):
         offer_sign_in()
+        finish_with_restart_notice()
 
 
 def menu():
@@ -484,24 +563,27 @@ def wait_for_quiet(seconds=3):
 
 
 def offer_sign_in():
-    wait_for_quiet()
+    wait_until(lambda: True, seconds_quiet=3, timeout=120)
     if all(signed_in().values()):
         return
-    if xbmcgui.Dialog().yesno(NAME, "Sign in to TorBox and Trakt now?\n"
-                              "You'll scan a QR code with your phone for each, one after the other."):
+    if xbmcgui.Dialog().yesno(NAME, "Last step: sign in to TorBox and Trakt?\n"
+                              "You'll scan a QR code with your phone for each, one after the other.",
+                              nolabel="Later", yeslabel="Sign in"):
         sign_in()
+    else:
+        xbmcgui.Dialog().notification(NAME, "You can sign in later from Settings > Sign In",
+                                      xbmcgui.NOTIFICATION_INFO, 5000)
 
 
 def menu_first_run():
-    """Shown automatically once after install. 'Not now' asks again next time Kodi starts."""
+    """Shown once Kodi has finished installing everything. 'Not now' asks again next time Kodi starts."""
     label = load_config()["label"]
     if not xbmcgui.Dialog().yesno(NAME, f"Welcome! Set up this {label} now?\n"
-                                  "Applies cache settings and the POV home screen on Arctic Horizon 2. "
-                                  "You can also do this later from Program add-ons.",
+                                  "Applies the settings, the POV home screen on Arctic Horizon 2, "
+                                  "then TorBox / Trakt sign-in. Takes about a minute.",
                                   nolabel="Not now", yeslabel="Set up"):
         return
-    if set_up_device(confirm=False):
-        offer_sign_in()
+    set_up_and_sign_in(confirm=False)
 
 
 def offer_updated_settings():
