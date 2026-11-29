@@ -2,30 +2,51 @@
 <shortcuts>
     <shortcut>
         <label>POV Settings</label>
-        <label2>POV</label2>
+        <label2 />
         <icon>DefaultFolder.png</icon>
         <thumb />
         <action>RunPlugin(plugin://plugin.video.pov/?mode=open_settings)</action>
     </shortcut>
     <shortcut>
         <label>My Services</label>
-        <label2>POV</label2>
+        <label2 />
         <icon>DefaultFolder.png</icon>
         <thumb />
         <action>RunPlugin(plugin://plugin.video.pov/?mode=myservices)</action>
     </shortcut>
     <shortcut>
-        <label>Clear Caches</label>
-        <label2>POV</label2>
+        <label>Kodi Settings</label>
+        <label2 />
         <icon>DefaultFolder.png</icon>
         <thumb />
-        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.clear_info",return)</action>
+        <action>ActivateWindow(Settings)</action>
     </shortcut>
     <shortcut>
-        <label>View Modes</label>
-        <label2>POV</label2>
+        <label>Clear Caches</label>
+        <label2 />
         <icon>DefaultFolder.png</icon>
         <thumb />
-        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.set_view_modes",return)</action>
+        <action>RunScript({PACK_ID},clearcache)</action>
+    </shortcut>
+    <shortcut>
+        <label>Check for Updates</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>RunScript({PACK_ID},update)</action>
+    </shortcut>
+    <shortcut>
+        <label>Set Up This Device</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>RunScript({PACK_ID},setup)</action>
+    </shortcut>
+    <shortcut>
+        <label>Reset Home Screen</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>RunScript({PACK_ID},resethome)</action>
     </shortcut>
 </shortcuts>

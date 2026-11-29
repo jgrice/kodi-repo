@@ -5,7 +5,7 @@ import sys
 import packlib
 
 ACTIONS = {
-    "setup": lambda: packlib.set_up_device() and packlib.offer_sign_in(),
+    "setup": packlib.set_up_and_sign_in,
     "signin": packlib.sign_in,
     "clearcache": packlib.clear_caches,
     "update": packlib.check_for_updates,
