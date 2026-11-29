@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<shortcuts>
+    <shortcut>
+        <label>Trending Series</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tvanime_trending",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Popular Series</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_tvanime_popular",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>New Series</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_tvanime_premieres",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Trending Movies</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_moviesanime_trending",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Popular Movies</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_moviesanime_popular",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>New Movies</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_moviesanime_latest_releases",return)</action>
+    </shortcut>
+</shortcuts>
