@@ -27,7 +27,8 @@
     "results_quality_movie": "SD, 720p, 1080p, 4K",
     "results_quality_episode": "SD, 720p, 1080p, 4K",
     "torrent.display.uncached": "true",
-    "image_resolutions": "1"
+    "image_resolutions": "1",
+    "filter_dv": "1"
   },
   "disable_addons": [
     "service.xbmc.versioncheck"
