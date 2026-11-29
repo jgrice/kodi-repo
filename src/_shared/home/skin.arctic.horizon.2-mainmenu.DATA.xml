@@ -33,6 +33,14 @@
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=MovieList",return)</action>
     </shortcut>
     <shortcut>
+        <label>Anime</label>
+        <label2 />
+        <defaultID>povanime</defaultID>
+        <icon>special://skin/extras/icons/torii-gate.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=AnimeList",return)</action>
+    </shortcut>
+    <shortcut>
         <label>Settings</label>
         <label2 />
         <defaultID>povsettings</defaultID>
