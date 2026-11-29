@@ -55,5 +55,5 @@
       "Furniture.UseMinimalClock": true
     }
   },
-  "keymap": "<keymap>\n  <!-- Fire TV remote: hold the centre button, or press the menu (three lines) button, for the context menu -->\n  <global>\n    <keyboard>\n      <return mod=\"longpress\">ContextMenu</return>\n      <enter mod=\"longpress\">ContextMenu</enter>\n      <menu>ContextMenu</menu>\n    </keyboard>\n  </global>\n</keymap>\n"
+  "keymap": "<keymap>\n  <!-- Fire TV remote: context menu (\"right-click\") from the remote.\n       Hold Select (if the remote reports long presses), Menu, or Fast-forward when nothing is playing.\n       During playback Fast-forward keeps working as fast-forward (FullscreenVideo/VideoOSD below). -->\n  <global>\n    <keyboard>\n      <return mod=\"longpress\">ContextMenu</return>\n      <enter mod=\"longpress\">ContextMenu</enter>\n      <menu>ContextMenu</menu>\n      <fastforward>ContextMenu</fastforward>\n    </keyboard>\n  </global>\n  <FullscreenVideo>\n    <keyboard>\n      <fastforward>FastForward</fastforward>\n    </keyboard>\n  </FullscreenVideo>\n  <VideoOSD>\n    <keyboard>\n      <fastforward>FastForward</fastforward>\n    </keyboard>\n  </VideoOSD>\n</keymap>\n"
 }
