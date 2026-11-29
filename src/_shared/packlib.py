@@ -371,9 +371,10 @@ def _vtuple(v):
 def latest_pack_version():
     """The pack version the repo is serving right now, or None if it can't be reached."""
     import re
+    import time
     from urllib.request import urlopen
-    try:
-        with urlopen(REPO_ADDONS_XML, timeout=15) as r:
+    try:  # the query string skips GitHub's 5-minute CDN cache
+        with urlopen("%s?t=%d" % (REPO_ADDONS_XML, time.time()), timeout=15) as r:
             text = r.read().decode("utf-8")
     except Exception:
         return None
@@ -386,38 +387,62 @@ def installed_pack_version():
     return res.get("result", {}).get("addon", {}).get("version") or VERSION
 
 
+KODI_BUSY = "Window.IsVisible(extendedprogressdialog) | Window.IsActive(busydialog) | Window.IsActive(busydialognocancel)"
+
+
+def wait_for_repo_check(progress, monitor, start, end, limit=60):
+    """Run Kodi's own repository check and wait until its background progress has finished."""
+    xbmc.executebuiltin("UpdateAddonRepos")
+    waited, quiet, seen = 0.0, 0, False
+    while waited < limit and not monitor.abortRequested() and not progress.iscanceled():
+        busy = xbmc.getCondVisibility(KODI_BUSY)
+        seen = seen or busy
+        quiet = 0 if busy else quiet + 1
+        if (seen and quiet >= 6) or (not seen and waited >= 8):  # finished, or nothing to show
+            return
+        monitor.waitForAbort(0.5)
+        waited += 0.5
+        progress.update(start + int((end - start) * waited / limit))
+
+
 def check_for_updates():
-    """Check for a newer pack with a progress window, wait for Kodi to install it, then say what happened."""
+    """Check every repository (Kodi's own check, with a progress window), wait for a newer pack
+    to install, then say what happened."""
     dialog = xbmcgui.Dialog()
+    monitor = xbmc.Monitor()
     progress = xbmcgui.DialogProgress()
-    progress.create(NAME, "Checking for updates...")
+    progress.create(NAME, "Checking for updates...\nThis also checks POV, the skin and the other add-ons.")
+    current = installed_pack_version()
+    wait_for_repo_check(progress, monitor, 0, 40)
     latest = latest_pack_version()
+    if progress.iscanceled():
+        progress.close()
+        return
     if latest is None:
         progress.close()
         dialog.ok(NAME, "Couldn't reach the repository. Check the internet connection and try again.")
         return
-    current = installed_pack_version()
-    if _vtuple(current) >= _vtuple(latest):
-        progress.update(100)
-        xbmc.executebuiltin("UpdateAddonRepos")  # still refresh POV, the skin and the other add-ons
+    if _vtuple(installed_pack_version()) >= _vtuple(latest):
         progress.close()
-        dialog.ok(NAME, "You're up to date (v%s).\nPOV and the other add-ons are being checked in the background." % current)
+        now = installed_pack_version()
+        if now != current:
+            dialog.ok(NAME, "Updated to v%s.\nIf it asks to apply new settings, choose Apply." % now)
+        else:
+            dialog.ok(NAME, "Check finished. You're up to date (v%s)." % now)
         return
-    progress.update(10, "Update found: v%s (you have v%s).\nDownloading and installing..." % (latest, current))
-    xbmc.executebuiltin("UpdateAddonRepos")
-    monitor = xbmc.Monitor()
     waited, limit = 0, 120
     while waited < limit and not monitor.abortRequested() and not progress.iscanceled():
+        progress.update(40 + int(60 * waited / limit), "Update found: v%s (you have v%s).\nDownloading and installing... %ds"
+                        % (latest, current, waited))
         if _vtuple(installed_pack_version()) >= _vtuple(latest):
             progress.close()
             dialog.ok(NAME, "Updated to v%s.\nIf it asks to apply new settings, choose Apply." % latest)
             return
         monitor.waitForAbort(2)
         waited += 2
-        progress.update(10 + int(85 * waited / limit), "Update found: v%s (you have v%s).\nDownloading and installing... %ds"
-                        % (latest, current, waited))
+    canceled = progress.iscanceled()
     progress.close()
-    if not progress.iscanceled():
+    if not canceled:
         dialog.ok(NAME, "v%s is available but Kodi hasn't installed it yet.\n"
                         "It usually finishes in the background. If not, install it from zip: "
                         "Add-ons > Install from zip file > jgrice." % latest)
