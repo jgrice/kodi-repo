@@ -35,4 +35,11 @@
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_tv_popular",return)</action>
     </shortcut>
+    <shortcut>
+        <label>New Shows</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_tv_premieres",return)</action>
+    </shortcut>
 </shortcuts>
