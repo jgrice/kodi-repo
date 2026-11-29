@@ -3,7 +3,7 @@
     <shortcut>
         <label>Search</label>
         <label2 />
-        <defaultID>povsearch</defaultID>
+        <defaultID>search</defaultID>
         <icon>special://skin/extras/icons/magnifying-glass.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.search",return)</action>
@@ -11,7 +11,7 @@
     <shortcut>
         <label>POV</label>
         <label2 />
-        <defaultID>povmain</defaultID>
+        <defaultID>pov</defaultID>
         <icon>special://skin/extras/icons/circle-play.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main",return)</action>
@@ -35,7 +35,7 @@
     <shortcut>
         <label>Anime</label>
         <label2 />
-        <defaultID>povanime</defaultID>
+        <defaultID>anime</defaultID>
         <icon>special://skin/extras/icons/torii-gate.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=AnimeList",return)</action>
@@ -43,7 +43,7 @@
     <shortcut>
         <label>Settings</label>
         <label2 />
-        <defaultID>povsettings</defaultID>
+        <defaultID>settings</defaultID>
         <icon>special://skin/extras/icons/gears.png</icon>
         <thumb />
         <action>RunScript({PACK_ID})</action>
