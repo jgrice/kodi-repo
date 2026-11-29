@@ -280,6 +280,7 @@ def reset_home():
                                   "Any changes you made to the home menu will be replaced."):
         return
     install_home_layout()
+    xbmcgui.Dialog().notification(NAME, "Home screen reset. Reloading the skin...", xbmcgui.NOTIFICATION_INFO, 4000)
     switch_to_skin()
 
 
@@ -355,11 +356,66 @@ def setup_done():
     return xbmcvfs.exists(FIRST_RUN_MARKER) or xbmcvfs.exists(SHORTCUTS_DATA + SKIN + "-mainmenu.DATA.xml")
 
 
+REPO_ADDONS_XML = "https://raw.githubusercontent.com/jgrice/kodi-repo/main/docs/addons.xml"
+
+
+def _vtuple(v):
+    return tuple(int(x) if x.isdigit() else 0 for x in str(v).split("."))
+
+
+def latest_pack_version():
+    """The pack version the repo is serving right now, or None if it can't be reached."""
+    import re
+    from urllib.request import urlopen
+    try:
+        with urlopen(REPO_ADDONS_XML, timeout=15) as r:
+            text = r.read().decode("utf-8")
+    except Exception:
+        return None
+    m = re.search(r'<addon id="%s"[^>]*version="([^"]+)"' % re.escape(ADDON.getAddonInfo("id")), text)
+    return m.group(1) if m else None
+
+
+def installed_pack_version():
+    res = jsonrpc("Addons.GetAddonDetails", addonid=ADDON.getAddonInfo("id"), properties=["version"])
+    return res.get("result", {}).get("addon", {}).get("version") or VERSION
+
+
 def check_for_updates():
-    """Ask Kodi to re-read every repository now; with auto-update on, new versions install by themselves."""
+    """Check for a newer pack with a progress window, wait for Kodi to install it, then say what happened."""
+    dialog = xbmcgui.Dialog()
+    progress = xbmcgui.DialogProgress()
+    progress.create(NAME, "Checking for updates...")
+    latest = latest_pack_version()
+    if latest is None:
+        progress.close()
+        dialog.ok(NAME, "Couldn't reach the repository. Check the internet connection and try again.")
+        return
+    current = installed_pack_version()
+    if _vtuple(current) >= _vtuple(latest):
+        progress.update(100)
+        xbmc.executebuiltin("UpdateAddonRepos")  # still refresh POV, the skin and the other add-ons
+        progress.close()
+        dialog.ok(NAME, "You're up to date (v%s).\nPOV and the other add-ons are being checked in the background." % current)
+        return
+    progress.update(10, "Update found: v%s (you have v%s).\nDownloading and installing..." % (latest, current))
     xbmc.executebuiltin("UpdateAddonRepos")
-    xbmcgui.Dialog().notification(NAME, "Checking for updates. New versions install automatically.",
-                                  xbmcgui.NOTIFICATION_INFO, 5000)
+    monitor = xbmc.Monitor()
+    waited, limit = 0, 120
+    while waited < limit and not monitor.abortRequested() and not progress.iscanceled():
+        if _vtuple(installed_pack_version()) >= _vtuple(latest):
+            progress.close()
+            dialog.ok(NAME, "Updated to v%s.\nIf it asks to apply new settings, choose Apply." % latest)
+            return
+        monitor.waitForAbort(2)
+        waited += 2
+        progress.update(10 + int(85 * waited / limit), "Update found: v%s (you have v%s).\nDownloading and installing... %ds"
+                        % (latest, current, waited))
+    progress.close()
+    if not progress.iscanceled():
+        dialog.ok(NAME, "v%s is available but Kodi hasn't installed it yet.\n"
+                        "It usually finishes in the background. If not, install it from zip: "
+                        "Add-ons > Install from zip file > jgrice." % latest)
 
 
 def clear_caches():
