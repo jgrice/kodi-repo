@@ -1,22 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <shortcuts>
     <shortcut>
-        <label>Movies</label>
-        <label2>POV</label2>
-        <defaultID>movies</defaultID>
-        <icon>special://skin/extras/icons/film.png</icon>
-        <thumb />
-        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=MovieList",return)</action>
-    </shortcut>
-    <shortcut>
-        <label>TV Shows</label>
-        <label2>POV</label2>
-        <defaultID>tvshows</defaultID>
-        <icon>special://skin/extras/icons/tv.png</icon>
-        <thumb />
-        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=TVShowList",return)</action>
-    </shortcut>
-    <shortcut>
         <label>Search</label>
         <label2>POV</label2>
         <defaultID>povsearch</defaultID>
@@ -31,6 +15,22 @@
         <icon>special://skin/extras/icons/circle-play.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>TV Shows</label>
+        <label2>POV</label2>
+        <defaultID>tvshows</defaultID>
+        <icon>special://skin/extras/icons/tv.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=TVShowList",return)</action>
+    </shortcut>
+    <shortcut>
+        <label>Movies</label>
+        <label2>POV</label2>
+        <defaultID>movies</defaultID>
+        <icon>special://skin/extras/icons/film.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=MovieList",return)</action>
     </shortcut>
     <shortcut>
         <label>Settings</label>
