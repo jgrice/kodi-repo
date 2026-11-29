@@ -1,53 +1,78 @@
 # Justin's Kodi Repo
 
-A personal Kodi repository that installs a lean POV-based setup (POV, Magneto, Arctic Horizon 2 with a POV home screen) on any device with one install.
+A personal Kodi repository. One install sets up a lean streaming build: **POV** (with Magneto scrapers), the **Arctic Horizon 2** skin with a POV home screen, and tuned settings for each device type. Built for Kodi 21 (Omega).
 
-## What's in it
+## Quick start
 
-| Add-on | What it does |
+On a fresh Kodi 21 install:
+
+1. **Settings > System > Add-ons**: turn on **Unknown sources** and accept the warning.
+2. **Settings > File manager > Add source**: enter `https://jgrice.github.io/kodi-repo/` and name it `jgrice`.
+3. **Add-ons > Install from zip file > jgrice >** `repository.jgrice-x.y.z.zip`. Wait for "Add-on installed".
+4. **Add-ons > Install from repository > Justin's Kodi Repo > Program add-ons >** **Justin's Pack (Fire Stick)** or **Justin's Pack (PC)** **> Install**. Kodi downloads POV, Magneto, Arctic Horizon 2 and their helpers. This takes a minute or two.
+5. When the **Welcome! Set up this device now?** prompt appears, choose **Set up**. The skin switches to Arctic Horizon 2 and the home screen appears.
+6. At **Sign in to TorBox and Trakt?**, choose **Sign in** and scan each QR code with your phone, or choose **Later**.
+7. Fire Stick only: restart Kodi once when asked.
+
+If the Welcome prompt doesn't appear, open **Settings** on the home bar and choose **Set up this device**.
+
+## The packs
+
+| Add-on | For | What setup applies |
+|---|---|---|
+| `script.jgrice.pack.firestick` | Fire TV Stick | Video cache sized to RAM (64 MB up to 1.2 GB RAM, 128 MB up to 2.4 GB, else 256 MB), smaller artwork, refresh-rate matching, lighter skin options (no blur, crop or background video), Kodi's version-check add-on off, a remote keymap (Menu, long-press Select or Fast-forward opens the context menu) |
+| `script.jgrice.pack.pc` | Windows PC | 512 MB video cache |
+| `repository.jgrice` | Both | This repo, plus kodifitzwell's repo (POV, Magneto) and Hooty's repo (Arctic Horizon 2 and its helpers), so those update from their own sources |
+
+Both packs share the same home screen: Search, POV, TV Shows, Movies, Anime and Settings, with POV widget rows under TV Shows, Movies and Anime.
+
+Both packs also set English audio, subtitles off, POV resume and next-episode prompts, all qualities up to 4K, uncached torrents shown, and Dolby Vision files without an HDR fallback hidden (they play green/purple on TVs without Dolby Vision).
+
+## Using it
+
+The **Settings** item on the home bar opens the pack menu: POV settings, TorBox / Trakt sign-in, Kodi settings, clear caches, check for updates, set up this device, and reset home screen.
+
+**Updates:** Kodi installs new pack versions automatically. To check now, use **Settings > Check for updates now**. After an update, the pack asks once whether to apply its new settings. Your home screen is left as is. Pack zips are also on the `jgrice` source, for **Install from zip file** on a device that can't update.
+
+## Making changes
+
+```
+src/
+  repository.jgrice/          the repo add-on (bump its version when you change it)
+  script.jgrice.pack.<device>/
+    addon.xml                 <requires> is the add-on set; version= is the pack version
+    settings.json             the device profile (keys below)
+    home/                     optional: replaces shared home files of the same name
+  _shared/                    copied into every pack: setup logic, pack menu, services, home layout
+build.py                      builds src/ into docs/
+docs/                         generated; served by GitHub Pages, read by Kodi
+```
+
+`settings.json` keys:
+
+| Key | What it does |
 |---|---|
-| `repository.jgrice` | Your repo. Your repo. Also points Kodi at kodifitzwell's repo (POV, Magneto) and Hooty's repo (Arctic Horizon 2 and its helpers), so they install and update straight from their sources. |
-| `script.jgrice.pack.firestick` ("Justin's Pack (Fire Stick)") | Empty add-on whose `<requires>` list is the add-on set: **POV + Magneto + Arctic Horizon 2**. Setup sizes the cache to the stick's RAM (64 MB on 1 GB sticks, 128 MB on 2 GB), uses smaller artwork (Kodi cache and POV's TMDb image size), 3 widget rows per menu, refresh-rate matching, English audio, subtitles off, and POV resume/next-episode prompts. Also has a TorBox / Trakt sign-in shortcut. |
-| `script.jgrice.pack.pc` ("Justin's Pack (PC)") | Same add-on set for Windows: 512 MB cache, 5 widget rows per menu, same audio/subtitle/POV defaults. |
+| `label` | Device name shown in prompts |
+| `cache_by_ram` | Size Kodi's video cache from the device's RAM |
+| `settings` | Kodi settings (Kodi 21 ids), applied through JSON-RPC |
+| `alternatives` | Fallback values for settings whose valid values differ between Kodi builds |
+| `pov` | POV settings (never secrets) |
+| `skin` | Arctic Horizon 2 skin strings and bools |
+| `disable_addons` | Add-ons to turn off |
+| `advancedsettings` | Written to `userdata/advancedsettings.xml`, unless a file the pack didn't write is already there |
+| `keymap` | Remote keymap, written to its own `keymaps/jgrice-pack.xml` |
 
-## One-time setup (GitHub Pages)
+The home screen is defined by the Skin Shortcuts files in `src/_shared/home/`: `mainmenu` is the home bar, `movies`/`tvshows` are the shortcut rows and `movies-1`/`tvshows-1` are the widget rows. Each item's `<action>` is a POV path.
 
-1. Create a public GitHub repo named `kodi-repo` and push this folder to it.
-2. Run `python build.py` (generates `docs/`), commit and push.
-3. In the repo's Settings > Pages, set source to **Deploy from branch**, branch `main`, folder `/docs`.
-4. Check `https://jgrice.github.io/kodi-repo/` shows a link to the `repository.jgrice-x.y.z.zip`.
+To release a change:
 
-If you use a different repo name, change `site_url` in `config.json` and rebuild.
+1. Edit the pack (or `_shared/` for both).
+2. Bump `version=` in each changed pack's `addon.xml`.
+3. Add an entry to [CHANGELOG.md](CHANGELOG.md).
+4. Run `python build.py`, then commit and push to `main`.
 
-## Setting up a device (after base Kodi install)
+Devices pick up the new version on their next update check and install any newly listed add-ons. Removing an add-on from `<requires>` doesn't uninstall it from devices.
 
-1. Settings > System > Add-ons: turn on **Unknown sources** (say Yes to the warning).
-2. Settings > File manager > Add source: `https://jgrice.github.io/kodi-repo/`, name it `jgrice`.
-3. Add-ons > Install from zip file > `jgrice` > `repository.jgrice-….zip`. Wait for "Add-on installed".
-4. Add-ons > Install from repository > Justin's Kodi Repo > Program add-ons > **Justin's Pack (Fire Stick)** or **(PC)** > Install > OK. Kodi downloads POV, Magneto, Arctic Horizon 2 and their helpers (a minute or two). If Kodi asks to switch to Arctic Horizon 2, either answer is fine.
-5. When everything has finished installing, **Welcome! Set up this … now?** appears. Choose **Set up**. A small progress note shows each step; the skin switches to Arctic Horizon 2 and the home screen appears (Search, POV, TV Shows, Movies, Anime, Settings).
-6. **Last step: sign in to TorBox and Trakt?** Choose **Sign in**, pick TorBox, scan the QR code; it then offers Trakt. Choose **Later** to do it from Settings > Sign In.
-7. Fire Stick only: **All done. Restart Kodi once**. Restart it.
+## Hosting
 
-If the Welcome prompt never appears, open Settings (home bar) or Program add-ons > Justin's Pack > **Set up this device**. Choose **Not now** on the Welcome prompt and it asks again at the next Kodi start.
-
-Updates: Settings > **Check for Updates** (shows progress and the result). Pack zips are also on the `jgrice` source for Install from zip file.
-
-## Changing what devices get
-
-Each pack lives in its own folder under `src/`:
-
-- `addon.xml`: the `<import>` list is the add-on set for that device type. To add an add-on from a new source, also add that source's `<dir>` to `src/repository.jgrice/addon.xml`.
-- `settings.json`: the device profile: Kodi settings, POV settings, Arctic Horizon 2 skin options (`skin`), add-ons to disable, optional `advancedsettings.xml` (documented at the top of `src/_shared/packlib.py`). When a pack update changes these, devices get a one-time prompt to apply them.
-- `home/` (optional): files here replace the shared home layout files of the same name (the Fire Stick pack uses this for its 3-row widget lists).
-
-`src/_shared/` is copied into every pack by `build.py`: `packlib.py` (setup logic), `default.py` (the pack menu), `service.py` (first-run Welcome prompt), `prewarm.py` (pre-loads home widget artwork while Kodi is idle) and `home/` (the Arctic Horizon 2 home layout, as Skin Shortcuts files). Edit the `*.DATA.xml` files there to change the home menu items (`mainmenu`), their shortcut rows (`movies`, `tvshows`) and widget rows (`movies-1`, `tvshows-1`). Each item's `<action>` is a POV path (the POV Settings item opens POV's settings).
-
-1. Edit the pack you want to change (or both).
-2. Bump `version=` in that pack's `addon.xml` (e.g. 1.0.0 to 1.0.1).
-3. `python build.py`, commit, push.
-
-Devices pick up the new pack version on their next add-on update check and install any newly listed add-ons. Removing an add-on from the list does not uninstall it from devices.
-
-If you change `repository.jgrice` itself, bump its version too.
-
+GitHub Pages serves `docs/` from `main` at `https://jgrice.github.io/kodi-repo/`. That page is what Kodi's File manager browses. Kodi reads `addons.xml`, its checksum and the zips from `raw.githubusercontent.com` instead (set by `data_url` in `config.json`), because Kodi on Windows failed to read the checksum from Pages. If you rename the repo, update both URLs in `config.json` and rebuild.
