@@ -1,0 +1,108 @@
+# Changelog
+
+Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
+
+## Pack 1.7.1 (2026-11-29)
+- POV hides Dolby Vision files that have no HDR fallback. They played green/purple on TVs without Dolby Vision. DV files with an HDR10 base still show.
+
+## Pack 1.7.0 (2026-11-29)
+- First-run setup waits for every add-on to finish installing, then applies settings, home screen and skin in an order that never reloads the skin under a prompt. Shows progress while it works.
+
+## Pack 1.6.7 (2026-11-29)
+- Check for updates waits for Kodi's repository check before reporting the result.
+
+## Pack 1.6.6 (2026-11-29)
+- The home screen opens on TV Shows.
+- Removed the folder rows under Search, POV and Settings.
+
+## Pack 1.6.5 (2026-11-29)
+- Check for updates shows progress and the result.
+- Reset home screen asks for confirmation.
+
+## Pack 1.6.4 (2026-11-29)
+- Fixed hover rows not loading for custom home groups.
+
+## Pack 1.6.3 (2026-11-29)
+- Anime on the home bar.
+- Coming Soon row; Fire Stick gets the full Movies rows.
+
+## Pack 1.6.2 (2026-11-29)
+- More TV rows, including New Shows; Fire Stick gets the full list.
+
+## Pack 1.6.1 (2026-11-29)
+- Fire Stick: Fast-forward opens the context menu when nothing is playing.
+
+## Pack 1.6.0 (2026-11-29)
+- UI cleanup.
+
+## Pack 1.5.6 (2026-11-29)
+- Search, POV and Settings show their POV menu as a row on hover.
+
+## Pack 1.5.5 (2026-11-29)
+- Home bar order: Search, POV, TV Shows, Movies, then settings.
+
+## Pack 1.5.4 (2026-11-28)
+- POV main menu on the home bar.
+
+## Pack 1.5.3 (2026-11-28)
+- Search, Settings, Kodi Settings and Justin's Pack get their own home screen rows.
+
+## Pack 1.5.2 (2026-11-28)
+- Fire Stick keymap: long-press Select or the Menu button opens the context menu.
+
+## Pack 1.5.1 (2026-11-28)
+- Kodi Settings on the home menu and in the pack menu.
+- The install page also links the pack zips, for Install from zip file.
+
+## Pack 1.5.0 (2026-11-28)
+- Lighter Fire Stick skin settings.
+- Guard for POV's fast mode setting.
+- More options in the pack menu.
+
+## Pack 1.4.0 (2026-11-28)
+- Watched and finished items stay in POV widgets.
+
+## Pack 1.3.9 (2026-11-28)
+- Widget artwork pre-loads while Kodi is idle.
+- Fire Stick: smaller POV images.
+
+## Pack 1.3.8 (2026-11-28)
+- POV results show uncached torrents.
+
+## Pack 1.3.7 (2026-11-25)
+- POV results always include 4K.
+
+## Pack 1.3.6 (2026-11-25)
+- Justin's Pack item on the home menu.
+
+## Pack 1.3.5 (2026-11-25)
+- POV folder view set by writing Skin Variables' file directly.
+
+## Pack 1.3.4 (2026-11-25)
+- Next episodes sorted by air date.
+- POV menus use the Square Wall view.
+
+## Pack 1.3.3 (2026-11-25)
+- Settings item opens POV's Settings menu.
+- Hid the skin's duplicate search icon.
+
+## Pack 1.3.2 (2026-11-25)
+- POV Settings on the home menu and in the pack menu.
+
+## Pack 1.3.1 (2026-11-25)
+- Sign-in walks through TorBox, then Trakt.
+
+## Pack 1.3.0 (2026-11-25)
+- Fire Stick performance and playback defaults: cache sized to RAM, smaller artwork, refresh-rate matching.
+
+## Pack 1.2.0, repository 1.2.2 (2026-11-25)
+- Device setup pops up automatically after the pack installs.
+- The repository points Kodi at kodifitzwell's repo (POV, Magneto) and Hooty's repo (Arctic Horizon 2) directly, instead of mirroring them.
+
+## Pack 1.1.0, repository 1.1.3 (2026-11-25)
+- Arctic Horizon 2 with a POV home screen in both packs.
+- Kodi reads repository data from raw.githubusercontent.com; Kodi on Windows couldn't read the checksum from GitHub Pages.
+
+## Pack 1.0.0, repository 1.0.0 (2026-11-25)
+- First release: separate Fire Stick and PC packs that install POV and Magneto.
+- TorBox / Trakt sign-in shortcut.
