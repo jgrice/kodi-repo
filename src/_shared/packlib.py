@@ -161,6 +161,11 @@ def install_home_layout():
     src = os.path.join(PATH, "home")
     xbmcvfs.mkdirs(SHORTCUTS_DATA)
     pack_id = ADDON.getAddonInfo("id")
+    # Drop menu/row files from earlier pack versions so removed rows don't linger.
+    _, existing = xbmcvfs.listdir(SHORTCUTS_DATA)
+    for name in existing:
+        if name.startswith(SKIN + "-") and name.endswith(".DATA.xml"):
+            xbmcvfs.delete(SHORTCUTS_DATA + name)
     for name in os.listdir(src):
         with open(os.path.join(src, name), encoding="utf-8") as f:
             text = f.read().replace("{PACK_ID}", pack_id)  # the home item that opens this pack's menu

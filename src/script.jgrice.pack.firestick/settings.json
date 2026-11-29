@@ -44,7 +44,8 @@
   },
   "skin": {
     "strings": {
-      "BackgroundStyle": "Image"
+      "BackgroundStyle": "Image",
+      "Home.MenuPosition": "2"
     },
     "bools": {
       "TMDbHelper.EnableBlur": false,

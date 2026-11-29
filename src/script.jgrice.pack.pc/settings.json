@@ -41,6 +41,9 @@
     "bools": {
       "Home.CleanWidgets": true,
       "Furniture.UseMinimalClock": true
+    },
+    "strings": {
+      "Home.MenuPosition": "2"
     }
   }
 }
