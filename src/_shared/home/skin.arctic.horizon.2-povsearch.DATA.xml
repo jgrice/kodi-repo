@@ -2,28 +2,28 @@
 <shortcuts>
     <shortcut>
         <label>Movies</label>
-        <label2>POV</label2>
+        <label2 />
         <icon>DefaultFolder.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=search_history&amp;action=movie",return)</action>
     </shortcut>
     <shortcut>
         <label>TV Shows</label>
-        <label2>POV</label2>
+        <label2 />
         <icon>DefaultFolder.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=search_history&amp;action=tvshow",return)</action>
     </shortcut>
     <shortcut>
         <label>People</label>
-        <label2>POV</label2>
+        <label2 />
         <icon>DefaultFolder.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=search_history&amp;action=people",return)</action>
     </shortcut>
     <shortcut>
         <label>Collections</label>
-        <label2>POV</label2>
+        <label2 />
         <icon>DefaultFolder.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=search_history&amp;action=tmdb_collections",return)</action>

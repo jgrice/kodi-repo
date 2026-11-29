@@ -36,5 +36,11 @@
       "en",
       "eng"
     ]
+  },
+  "skin": {
+    "bools": {
+      "Home.CleanWidgets": true,
+      "Furniture.UseMinimalClock": true
+    }
   }
 }

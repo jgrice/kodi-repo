@@ -2,7 +2,7 @@
 <shortcuts>
     <shortcut>
         <label>Search</label>
-        <label2>POV</label2>
+        <label2 />
         <defaultID>povsearch</defaultID>
         <icon>special://skin/extras/icons/magnifying-glass.png</icon>
         <thumb />
@@ -10,7 +10,7 @@
     </shortcut>
     <shortcut>
         <label>POV</label>
-        <label2>POV</label2>
+        <label2 />
         <defaultID>povmain</defaultID>
         <icon>special://skin/extras/icons/circle-play.png</icon>
         <thumb />
@@ -18,7 +18,7 @@
     </shortcut>
     <shortcut>
         <label>TV Shows</label>
-        <label2>POV</label2>
+        <label2 />
         <defaultID>tvshows</defaultID>
         <icon>special://skin/extras/icons/tv.png</icon>
         <thumb />
@@ -26,7 +26,7 @@
     </shortcut>
     <shortcut>
         <label>Movies</label>
-        <label2>POV</label2>
+        <label2 />
         <defaultID>movies</defaultID>
         <icon>special://skin/extras/icons/film.png</icon>
         <thumb />
@@ -34,25 +34,9 @@
     </shortcut>
     <shortcut>
         <label>Settings</label>
-        <label2>POV</label2>
+        <label2 />
         <defaultID>povsettings</defaultID>
-        <icon>special://skin/extras/icons/gear.png</icon>
-        <thumb />
-        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.settings",return)</action>
-    </shortcut>
-    <shortcut>
-        <label>Kodi Settings</label>
-        <label2>Kodi</label2>
-        <defaultID>kodisettings</defaultID>
         <icon>special://skin/extras/icons/gears.png</icon>
-        <thumb />
-        <action>ActivateWindow(Settings)</action>
-    </shortcut>
-    <shortcut>
-        <label>Justin's Pack</label>
-        <label2>Setup</label2>
-        <defaultID>jgricepack</defaultID>
-        <icon>special://skin/extras/icons/toolbox.png</icon>
         <thumb />
         <action>RunScript({PACK_ID})</action>
     </shortcut>

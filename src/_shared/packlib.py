@@ -367,31 +367,25 @@ def clear_caches():
     xbmc.executebuiltin("RunPlugin(plugin://plugin.video.pov/?mode=clear_all_cache)")
 
 
+def set_up_and_sign_in():
+    if set_up_device():
+        offer_sign_in()
+
+
 def menu():
-    choice = xbmcgui.Dialog().select("%s  v%s" % (NAME, VERSION), [
-        "Set up this device",
-        "Sign in to TorBox / Trakt",
-        "Reset home screen",
-        "POV settings",
-        "Clear caches (fixes stuck or stale rows)",
-        "Check for updates now",
-        "Kodi settings",
-    ])
-    if choice == 0:
-        if set_up_device():
-            offer_sign_in()
-    elif choice == 1:
-        sign_in()
-    elif choice == 2:
-        reset_home()
-    elif choice == 3:
-        open_pov_settings()
-    elif choice == 4:
-        clear_caches()
-    elif choice == 5:
-        check_for_updates()
-    elif choice == 6:
-        xbmc.executebuiltin("ActivateWindow(Settings)")
+    """The pack menu (Settings on the home bar, or the pack in Program add-ons)."""
+    items = [
+        ("POV settings", open_pov_settings),
+        ("Sign in to TorBox / Trakt", sign_in),
+        ("Kodi settings", lambda: xbmc.executebuiltin("ActivateWindow(Settings)")),
+        ("Clear caches (fixes stuck or stale rows)", clear_caches),
+        ("Check for updates now", check_for_updates),
+        ("Set up this device", set_up_and_sign_in),
+        ("Reset home screen", reset_home),
+    ]
+    choice = xbmcgui.Dialog().select("%s  v%s" % (NAME, VERSION), [label for label, _ in items])
+    if choice >= 0:
+        items[choice][1]()
 
 
 def wait_for_quiet(seconds=3):
