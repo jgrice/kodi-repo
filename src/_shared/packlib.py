@@ -4,6 +4,7 @@ settings.json in each pack folder describes the device profile:
   label             shown in prompts ("Fire Stick", "PC")
   cache_by_ram      pick filecache.memorysize from the device's RAM (Fire Stick)
   settings          Kodi settings (Kodi 21 ids), applied via JSON-RPC
+  optional_settings Kodi settings to try; failures are only logged (may be hidden on some builds)
   pov               POV add-on settings (non-secret only)
   disable_addons    add-ons to turn off (e.g. version check, useless on Android)
   advancedsettings  written to userdata/advancedsettings.xml if none exists yet
@@ -14,6 +15,8 @@ comes from the home/ folder and is copied into Skin Shortcuts' data folder.
 """
 import json
 import os
+import secrets
+import time
 
 import xbmc
 import xbmcaddon
@@ -66,6 +69,14 @@ def set_kodi_setting(key, value, alternatives):
     return False
 
 
+def log(msg):
+    xbmc.log("[Justin's Pack] %s" % msg, xbmc.LOGINFO)
+
+
+def get_kodi_setting(key):
+    return jsonrpc("Settings.GetSettingValue", setting=key).get("result", {}).get("value")
+
+
 def apply_settings(cfg):
     """Apply Kodi, POV and add-on settings. Returns a list of things that failed."""
     failed = []
@@ -73,6 +84,9 @@ def apply_settings(cfg):
     for key, value in device_settings(cfg).items():
         if not set_kodi_setting(key, value, alternatives):
             failed.append(key)
+    for key, value in cfg.get("optional_settings", {}).items():
+        if not set_kodi_setting(key, value, alternatives):
+            log("optional setting %s not available on this device" % key)
     pov = cfg.get("pov", {})
     if pov:
         try:
@@ -85,6 +99,7 @@ def apply_settings(cfg):
         jsonrpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
     ensure_pov_fast_mode()
     write_keymap(cfg)
+    secure_webserver()
     return failed
 
 
@@ -250,7 +265,7 @@ def apply_skin_settings():
     return set_pov_folder_view()
 
 
-REQUIRED_ADDONS = ("plugin.video.pov", "script.module.magneto", SKIN, "script.skinshortcuts", "script.skinvariables")
+REQUIRED_ADDONS = ("plugin.video.pov", SKIN, "script.skinshortcuts", "script.skinvariables")
 BUSY = ("System.HasActiveModalDialog | Window.IsActive(busydialog) | Window.IsActive(busydialognocancel) "
         "| Window.IsVisible(extendedprogressdialog) | Window.IsVisible(Custom_1198_Startup.xml)")
 
@@ -527,8 +542,180 @@ def check_for_updates():
 
 
 def clear_caches():
-    """POV's 'clear all cache' (lists, metadata, scraper results): fixes stuck or stale rows."""
+    """POV's 'clear all cache' (lists, metadata, scraper results): fixes stuck or stale rows.
+    Then offers to clear Kodi's downloaded artwork too (frees storage; it downloads again as needed)."""
     xbmc.executebuiltin("RunPlugin(plugin://plugin.video.pov/?mode=clear_all_cache)")
+    wait_for_quiet(3)
+    if xbmcgui.Dialog().yesno(NAME, "Also clear Kodi's downloaded artwork?\n"
+                              "Frees storage. Posters download again as you browse.",
+                              nolabel="No", yeslabel="Clear"):
+        progress = xbmcgui.DialogProgress()
+        progress.create(NAME, "Clearing artwork...")
+        removed = prune_textures(days=0, progress=progress)
+        progress.close()
+        xbmcgui.Dialog().notification(NAME, "Cleared %d images" % removed, xbmcgui.NOTIFICATION_INFO, 4000)
+
+
+# ---------- artwork (texture cache) ----------
+
+def prune_textures(days=30, progress=None, keep_going=None):
+    """Remove downloaded artwork that hasn't been shown for `days` days (0 = all of it).
+    Kodi never cleans its texture cache by itself, so on a Fire Stick it slowly fills storage.
+    Only images that came from the internet are removed; skin and add-on images stay.
+    keep_going() is checked between images (the idle cleanup stops when the remote is used).
+    Returns how many were removed."""
+    rules = [{"field": "url", "operator": "startswith", "value": "http"}]
+    if days:
+        cutoff = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - days * 86400))
+        rules.append({"field": "lastused", "operator": "lessthan", "value": cutoff})
+    res = jsonrpc("Textures.GetTextures", properties=["lastused"], filter={"and": rules})
+    textures = res.get("result", {}).get("textures") or []
+    removed = 0
+    for i, tex in enumerate(textures):
+        if progress is not None:
+            if progress.iscanceled():
+                break
+            progress.update(int(100 * i / len(textures)), "Clearing artwork... %d of %d" % (i, len(textures)))
+        if keep_going is not None and not keep_going():
+            break
+        if "error" not in jsonrpc("Textures.RemoveTexture", textureid=tex["textureid"]):
+            removed += 1
+    log("artwork cleanup: removed %d of %d (older than %s days)" % (removed, len(textures), days or "any"))
+    return removed
+
+
+# ---------- this device: info, phone remote, sound ----------
+
+def free_space_mb():
+    try:
+        st = os.statvfs(xbmcvfs.translatePath("special://home/"))
+        return st.f_bavail * st.f_frsize // (1024 * 1024)
+    except (AttributeError, OSError):  # Windows has no statvfs
+        label = xbmc.getInfoLabel("System.FreeSpace")
+        return label or "unknown"
+
+
+def addon_version(addon_id):
+    try:
+        return xbmcaddon.Addon(addon_id).getAddonInfo("version")
+    except RuntimeError:
+        return "not installed"
+
+
+def device_info():
+    cfg = load_config()
+    free = free_space_mb()
+    textures = jsonrpc("Textures.GetTextures", properties=["lastused"],
+                       filter={"field": "url", "operator": "startswith", "value": "http"})
+    status = signed_in()
+    lines = [
+        "[B]Device[/B]: %s, %s RAM" % (cfg["label"], xbmc.getInfoLabel("System.Memory(total)")),
+        "[B]Video cache[/B]: %s MB" % get_kodi_setting("filecache.memorysize"),
+        "[B]Free storage[/B]: %s" % (("%d MB" % free) if isinstance(free, int) else free),
+        "[B]Cached artwork[/B]: %d images" % len(textures.get("result", {}).get("textures") or []),
+        "[B]IP address[/B]: %s" % xbmc.getIPAddress(),
+        "",
+        "[B]Kodi[/B]: %s" % xbmc.getInfoLabel("System.BuildVersion"),
+        "[B]%s[/B]: %s" % (NAME, VERSION),
+        "[B]POV[/B]: %s" % addon_version("plugin.video.pov"),
+        "[B]Arctic Horizon 2[/B]: %s" % addon_version(SKIN),
+        "",
+        "[B]TorBox[/B]: %s" % ("signed in" if status["TorBox"] else "not signed in"),
+        "[B]Trakt[/B]: %s" % ("signed in" if status["Trakt"] else "not signed in"),
+        "[B]Phone remote[/B]: %s" % ("on" if get_kodi_setting("services.webserver") else "off"),
+        "[B]Sound[/B]: %s" % ("soundbar / receiver (Dolby passthrough)" if passthrough_on() else "TV (Kodi decodes)"),
+    ]
+    xbmcgui.Dialog().textviewer("%s: device info" % NAME, "\n".join(lines))
+
+
+def secure_webserver():
+    """Never leave Kodi's web server open without a password (anyone on the network could control
+    Kodi and read add-on settings). If it is on without one, give it a generated password."""
+    if not get_kodi_setting("services.webserver"):
+        return
+    if get_kodi_setting("services.webserverauthentication") and get_kodi_setting("services.webserverpassword"):
+        return
+    if not get_kodi_setting("services.webserverpassword"):
+        jsonrpc("Settings.SetSettingValue", setting="services.webserverpassword", value=new_password())
+    jsonrpc("Settings.SetSettingValue", setting="services.webserverauthentication", value=True)
+    log("web server was on without a password; password protection turned on")
+
+
+def new_password():
+    """Easy to type on a phone: 3 groups of 4 lowercase letters/digits, no look-alikes."""
+    alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+    return "-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(3))
+
+
+def phone_remote_details():
+    return ("Kore or Yatse on your phone > Add host:\n"
+            "Address [B]%s[/B]   Port [B]%s[/B]\n"
+            "User [B]%s[/B]   Password [B]%s[/B]" % (
+                xbmc.getIPAddress(), get_kodi_setting("services.webserverport"),
+                get_kodi_setting("services.webserverusername"), get_kodi_setting("services.webserverpassword")))
+
+
+def phone_remote():
+    """Control Kodi and type searches from a phone (Kore / Yatse), through Kodi's web server.
+    Always password protected; the password is generated on this device and never leaves it."""
+    dialog = xbmcgui.Dialog()
+    if get_kodi_setting("services.webserver"):
+        secure_webserver()
+        if not dialog.yesno(NAME, "Phone remote is on.\n" + phone_remote_details(),
+                            nolabel="Turn off", yeslabel="OK"):
+            jsonrpc("Settings.SetSettingValue", setting="services.webserver", value=False)
+            dialog.notification(NAME, "Phone remote turned off", xbmcgui.NOTIFICATION_INFO, 4000)
+        return
+    if not dialog.yesno(NAME, "Use your phone as a remote and keyboard?\n"
+                        "Turns on Kodi's web server with a password made for this device. "
+                        "Kodi asks you to confirm next: choose Yes.", nolabel="Cancel", yeslabel="Turn on"):
+        return
+    if not get_kodi_setting("services.webserverpassword"):
+        jsonrpc("Settings.SetSettingValue", setting="services.webserverpassword", value=new_password())
+    jsonrpc("Settings.SetSettingValue", setting="services.webserverauthentication", value=True)
+    jsonrpc("Settings.SetSettingValue", setting="services.webserver", value=True)  # Kodi asks to confirm
+    if get_kodi_setting("services.webserver"):
+        dialog.ok(NAME, "Phone remote is on.\n" + phone_remote_details())
+    else:
+        dialog.ok(NAME, "Phone remote was not turned on.")
+
+
+PASSTHROUGH = ("audiooutput.passthrough", "audiooutput.ac3passthrough", "audiooutput.eac3passthrough")
+
+
+def passthrough_on():
+    return bool(get_kodi_setting("audiooutput.passthrough"))
+
+
+def sound_output():
+    """TV speakers: Kodi decodes all audio (default). Soundbar/receiver over HDMI ARC: pass Dolby
+    Digital and Dolby Digital Plus (incl. Atmos) straight through. DTS and TrueHD stay decoded,
+    since most TVs can't pass them over ARC."""
+    dialog = xbmcgui.Dialog()
+    current = 1 if passthrough_on() else 0
+    choice = dialog.select("Sound output (now: %s)" % ("soundbar / receiver" if current else "TV"), [
+        "TV speakers (Kodi decodes all audio)",
+        "Soundbar or receiver (Dolby Digital / DD+ / Atmos passthrough)",
+    ], preselect=current)
+    if choice < 0 or choice == current:
+        return
+    for key in PASSTHROUGH:
+        jsonrpc("Settings.SetSettingValue", setting=key, value=bool(choice))
+    if passthrough_on() == bool(choice):
+        dialog.notification(NAME, "Sound output changed", xbmcgui.NOTIFICATION_INFO, 4000)
+    else:
+        dialog.ok(NAME, "Kodi didn't accept the change. Set it under Kodi settings > System > Audio.")
+
+
+def this_device_menu():
+    items = [
+        ("Device info", device_info),
+        ("Phone remote (Kore / Yatse)", phone_remote),
+        ("Sound output: TV or soundbar", sound_output),
+    ]
+    choice = xbmcgui.Dialog().select("This device", [label for label, _ in items])
+    if choice >= 0:
+        items[choice][1]()
 
 
 def set_up_and_sign_in(confirm=True):
@@ -545,6 +732,7 @@ def menu():
         ("Kodi settings", lambda: xbmc.executebuiltin("ActivateWindow(Settings)")),
         ("Clear caches (fixes stuck or stale rows)", clear_caches),
         ("Check for updates now", check_for_updates),
+        ("This device: info, phone remote, sound", this_device_menu),
         ("Set up this device", set_up_and_sign_in),
         ("Reset home screen", reset_home),
     ]

@@ -3,13 +3,19 @@
   "cache_by_ram": true,
   "settings": {
     "filecache.readfactor": 600,
-    "addons.updatemode": 0,
+    "general.addonupdates": 0,
     "myvideos.extractthumb": false,
     "myvideos.extractflags": false,
     "lookandfeel.enablerssfeeds": false,
     "locale.audiolanguage": "English",
     "locale.subtitlelanguage": "none",
-    "videoplayer.adjustrefreshrate": 2
+    "videoplayer.adjustrefreshrate": 2,
+    "videoplayer.allowedhdrformats": [
+      1
+    ]
+  },
+  "optional_settings": {
+    "videoscreen.delayrefreshchange": 10
   },
   "pov": {
     "auto_play_movie": "false",
@@ -28,12 +34,14 @@
     "results_quality_episode": "SD, 720p, 1080p, 4K",
     "torrent.display.uncached": "true",
     "image_resolutions": "1",
-    "filter_dv": "1"
+    "filter_dv": "1",
+    "smart_play.enabled": "1",
+    "nextep.include_unaired": "false"
   },
   "disable_addons": [
     "service.xbmc.versioncheck"
   ],
-  "advancedsettings": "<advancedsettings version=\"1.0\">\n  <!-- Smaller cached artwork: faster scrolling, less RAM and storage on Fire Stick -->\n  <imageres>540</imageres>\n  <fanartres>720</fanartres>\n</advancedsettings>\n",
+  "advancedsettings": "<advancedsettings version=\"1.0\">\n  <!-- Smaller cached artwork: faster scrolling, less RAM and storage on Fire Stick -->\n  <imageres>540</imageres>\n  <fanartres>720</fanartres>\n  <!-- Keep at most 50 MB of old add-on zips (default 200 MB) -->\n  <packagefoldersize>50</packagefoldersize>\n</advancedsettings>\n",
   "alternatives": {
     "locale.subtitlelanguage": [
       "forced_only"

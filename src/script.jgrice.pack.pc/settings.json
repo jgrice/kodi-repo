@@ -4,7 +4,7 @@
   "settings": {
     "filecache.memorysize": 512,
     "filecache.readfactor": 600,
-    "addons.updatemode": 0,
+    "general.addonupdates": 0,
     "myvideos.extractthumb": false,
     "myvideos.extractflags": false,
     "lookandfeel.enablerssfeeds": false,
@@ -26,7 +26,9 @@
     "results_quality_movie": "SD, 720p, 1080p, 4K",
     "results_quality_episode": "SD, 720p, 1080p, 4K",
     "torrent.display.uncached": "true",
-    "filter_dv": "1"
+    "filter_dv": "1",
+    "smart_play.enabled": "1",
+    "nextep.include_unaired": "false"
   },
   "disable_addons": [],
   "alternatives": {
