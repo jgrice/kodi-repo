@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 OFFICIAL = "https://mirrors.kodi.tv/addons/omega/addons.xml.gz"
 CORE = ("xbmc.", "kodi.")  # provided by Kodi itself
+BUNDLED = {"script.module.pil"}  # binary module Kodi builds ship (tools/depends/target/pythonmodule-pil)
 
 
 def fetch(url):
@@ -60,7 +61,7 @@ def check_dependencies(index, problems):
         seen = set()
         while todo:
             aid = todo.pop()
-            if aid in seen or aid.startswith(CORE):
+            if aid in seen or aid.startswith(CORE) or aid in BUNDLED:
                 continue
             seen.add(aid)
             if aid not in index:
