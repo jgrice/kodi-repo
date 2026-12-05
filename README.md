@@ -1,6 +1,6 @@
 # Justin's Kodi Repo
 
-A personal Kodi repository. One install sets up a lean streaming build: **POV** (with Magneto scrapers), the **Arctic Horizon 2** skin with a POV home screen, and tuned settings for each device type. Built for Kodi 21 (Omega).
+A personal Kodi repository. One install sets up a lean streaming build: **POV** (scrapers built in), the **Arctic Horizon 2** skin with a POV home screen, and tuned settings for each device type. Built for Kodi 21 (Omega).
 
 ## Quick start
 
@@ -9,7 +9,7 @@ On a fresh Kodi 21 install:
 1. **Settings > System > Add-ons**: turn on **Unknown sources** and accept the warning.
 2. **Settings > File manager > Add source**: enter `https://jgrice.github.io/kodi-repo/` and name it `jgrice`.
 3. **Add-ons > Install from zip file > jgrice >** `repository.jgrice-x.y.z.zip`. Wait for "Add-on installed".
-4. **Add-ons > Install from repository > Justin's Kodi Repo > Program add-ons >** **Justin's Pack (Fire Stick)** or **Justin's Pack (PC)** **> Install**. Kodi downloads POV, Magneto, Arctic Horizon 2 and their helpers. This takes a minute or two.
+4. **Add-ons > Install from repository > Justin's Kodi Repo > Program add-ons >** **Justin's Pack (Fire Stick)** or **Justin's Pack (PC)** **> Install**. Kodi downloads POV, Arctic Horizon 2 and their helpers. This takes a minute or two.
 5. When the **Welcome! Set up this device now?** prompt appears, choose **Set up**. The skin switches to Arctic Horizon 2 and the home screen appears.
 6. At **Sign in to TorBox and Trakt?**, choose **Sign in** and scan each QR code with your phone, or choose **Later**.
 7. Fire Stick only: restart Kodi once when asked.
@@ -20,17 +20,24 @@ If the Welcome prompt doesn't appear, open **Settings** on the home bar and choo
 
 | Add-on | For | What setup applies |
 |---|---|---|
-| `script.jgrice.pack.firestick` | Fire TV Stick | Video cache sized to RAM (64 MB up to 1.2 GB RAM, 128 MB up to 2.4 GB, else 256 MB), smaller artwork, refresh-rate matching, lighter skin options (no blur, crop or background video), Kodi's version-check add-on off, a remote keymap (Menu, long-press Select or Fast-forward opens the context menu) |
+| `script.jgrice.pack.firestick` | Fire TV Stick | Video cache sized to RAM (64 MB up to 1.2 GB RAM, 128 MB up to 2.4 GB, else 256 MB), smaller artwork, refresh-rate matching with a 1 s pause, Dolby Vision played as HDR10 (the TV has no Dolby Vision), at most 50 MB of old add-on zips, lighter skin options (no blur, crop or background video), Kodi's version-check add-on off, a remote keymap (Menu, long-press Select or Fast-forward opens the context menu) |
 | `script.jgrice.pack.pc` | Windows PC | 512 MB video cache |
-| `repository.jgrice` | Both | This repo, plus kodifitzwell's repo (POV, Magneto) and Hooty's repo (Arctic Horizon 2 and its helpers), so those update from their own sources |
+| `repository.jgrice` | Both | This repo, plus kodifitzwell's repo (POV) and Hooty's repo (Arctic Horizon 2 and its helpers), so those update from their own sources |
 
 Both packs share the same home screen: Search, POV, TV Shows, Movies, Anime and Settings, with POV widget rows under TV Shows, Movies and Anime.
 
-Both packs also set English audio, subtitles off, POV resume and next-episode prompts, all qualities up to 4K, uncached torrents shown, and Dolby Vision files without an HDR fallback hidden (they play green/purple on TVs without Dolby Vision).
+Both packs also set English audio, subtitles off, automatic add-on updates, POV resume and next-episode prompts, all qualities up to 4K, uncached torrents shown, and Dolby Vision files without an HDR fallback hidden (they play green/purple on TVs without Dolby Vision). Picking a show in a home row goes straight to its next episode's sources (POV Smart Play), and Next Episodes leaves out episodes that haven't aired yet.
+
+While Kodi sits idle, the pack pre-loads the home rows' posters, and once a week removes artwork that hasn't been shown for 30 days (Kodi never cleans its artwork cache by itself).
 
 ## Using it
 
-The **Settings** item on the home bar opens the pack menu: POV settings, TorBox / Trakt sign-in, Kodi settings, clear caches, check for updates, set up this device, and reset home screen.
+The **Settings** item on the home bar opens the pack menu: POV settings, TorBox / Trakt sign-in, Kodi settings, clear caches (POV's, plus Kodi's artwork if you choose), check for updates, **This device**, set up this device, and reset home screen.
+
+**This device** has:
+- **Device info**: versions, RAM and video cache, free storage, artwork count, IP address, sign-in status.
+- **Phone remote**: turns on Kodi's web server for the Kore or Yatse phone apps, always with a password generated on the device, and shows the address and password to enter. If the web server is ever on without a password, the pack adds one.
+- **Sound output**: TV speakers (Kodi decodes everything, the default) or soundbar/receiver (Dolby Digital and DD+/Atmos passed through over HDMI).
 
 **Updates:** Kodi installs new pack versions automatically. To check now, use **Settings > Check for updates now**. After an update, the pack asks once whether to apply its new settings. Your home screen is left as is. Pack zips are also on the `jgrice` source, for **Install from zip file** on a device that can't update.
 
@@ -45,6 +52,7 @@ src/
     home/                     optional: replaces shared home files of the same name
   _shared/                    copied into every pack: setup logic, pack menu, services, home layout
 build.py                      builds src/ into docs/
+tools/check_upstream.py       checks upstream still has what the packs need (run weekly by GitHub Actions)
 docs/                         generated; served by GitHub Pages, read by Kodi
 ```
 
@@ -55,6 +63,7 @@ docs/                         generated; served by GitHub Pages, read by Kodi
 | `label` | Device name shown in prompts |
 | `cache_by_ram` | Size Kodi's video cache from the device's RAM |
 | `settings` | Kodi settings (Kodi 21 ids), applied through JSON-RPC |
+| `optional_settings` | Kodi settings to try; if a Kodi build hides one, it's only logged |
 | `alternatives` | Fallback values for settings whose valid values differ between Kodi builds |
 | `pov` | POV settings (never secrets) |
 | `skin` | Arctic Horizon 2 skin strings and bools |
@@ -70,6 +79,8 @@ To release a change:
 2. Bump `version=` in each changed pack's `addon.xml`.
 3. Add an entry to [CHANGELOG.md](CHANGELOG.md).
 4. Run `python build.py`, then commit and push to `main`.
+
+A GitHub Action (`.github/workflows/watchdog.yml`) runs on every push and every Monday. It fails if `docs/` doesn't match a fresh build, or if `tools/check_upstream.py` finds that an add-on the packs need is gone from every repo, or that a POV setting or menu path the packs use no longer exists in the current POV. A failed weekly run opens an issue. Run `python tools/check_upstream.py` yourself before a release.
 
 Devices pick up the new version on their next update check and install any newly listed add-ons. Removing an add-on from `<requires>` doesn't uninstall it from devices.
 

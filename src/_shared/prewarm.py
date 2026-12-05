@@ -7,6 +7,9 @@ and opens each artwork URL through Kodi's image:// handler. That stores the imag
 Kodi's texture cache at the device's image size (advancedsettings imageres), so it is
 drawn straight from disk later. It stops the moment the remote is used and picks up
 again on the next idle spell. A full pass runs at most every REFRESH_HOURS.
+
+Once a week, also while idle, artwork that hasn't been shown for PRUNE_DAYS is removed, since
+Kodi never cleans its texture cache and a Fire Stick has little storage.
 """
 import html
 import json
@@ -21,8 +24,13 @@ import packlib
 
 IDLE_SECONDS = 180          # remote untouched this long counts as idle
 REFRESH_HOURS = 6           # widgets change (trending, next episodes) a few times a day
-ART_TYPES = ("poster", "fanart", "landscape", "clearlogo", "thumb")
+# Only the artwork the widget tiles draw. Fanart and logos load when an item is focused;
+# pre-loading them for every item filled storage for little gain.
+ART_TYPES = ("poster", "landscape", "thumb")
+PRUNE_DAYS = 30             # remove artwork not shown for this long
+PRUNE_EVERY_DAYS = 7
 STAMP = "special://profile/addon_data/%s/prewarm_last" % packlib.ADDON.getAddonInfo("id")
+PRUNE_STAMP = "special://profile/addon_data/%s/prune_last" % packlib.ADDON.getAddonInfo("id")
 WIDGET_PATH = re.compile(r'plugin://plugin\.video\.pov/[^"\'<\]]+')
 
 
@@ -51,9 +59,9 @@ def is_idle():
     return xbmc.getGlobalIdleTime() >= IDLE_SECONDS and not xbmc.getCondVisibility("Player.HasMedia")
 
 
-def last_run():
+def last_run(stamp=STAMP):
     try:
-        f = xbmcvfs.File(STAMP)
+        f = xbmcvfs.File(stamp)
         value = float(f.read() or 0)
         f.close()
         return value
@@ -61,8 +69,8 @@ def last_run():
         return 0.0
 
 
-def mark_run():
-    f = xbmcvfs.File(STAMP, "w")
+def mark_run(stamp=STAMP):
+    f = xbmcvfs.File(stamp, "w")
     f.write(str(time.time()))
     f.close()
 
@@ -113,6 +121,10 @@ def run_pass(monitor):
 def loop(monitor):
     """Runs for the life of the service: wait for idle, pre-load, sleep until the next refresh."""
     while not monitor.abortRequested():
+        if is_idle() and time.time() - last_run(PRUNE_STAMP) > PRUNE_EVERY_DAYS * 86400:
+            packlib.prune_textures(days=PRUNE_DAYS, keep_going=lambda: is_idle() and not monitor.abortRequested())
+            if is_idle():  # finished without being interrupted
+                mark_run(PRUNE_STAMP)
         if is_idle() and time.time() - last_run() > REFRESH_HOURS * 3600:
             if run_pass(monitor):
                 mark_run()

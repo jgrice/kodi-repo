@@ -2,6 +2,15 @@
 
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
+## Pack 1.8.0 (2026-12-05)
+- Fixed installing the pack on a new device: Magneto is no longer required. POV 6.10+ has its scrapers built in and Magneto was removed from its repo.
+- Add-on updates install automatically (the pack set the wrong setting before).
+- POV Smart Play: picking a show in a home row opens its next episode's sources. Next Episodes leaves out unaired episodes.
+- Artwork: pre-loads only the images home rows draw; weekly idle cleanup of artwork unused for 30 days; Clear caches can also clear Kodi's artwork.
+- New **This device** menu: device info, phone remote (Kore / Yatse, password protected), sound output (TV or soundbar passthrough). The web server is never left on without a password.
+- Fire Stick: Dolby Vision plays as HDR10, 1 s pause after a refresh-rate switch, old add-on zips capped at 50 MB. Restart Kodi once after applying.
+- Repo: weekly upstream watchdog GitHub Action.
+
 ## Pack 1.7.1 (2026-11-29)
 - POV hides Dolby Vision files that have no HDR fallback. They played green/purple on TVs without Dolby Vision. DV files with an HDR10 base still show.
 
