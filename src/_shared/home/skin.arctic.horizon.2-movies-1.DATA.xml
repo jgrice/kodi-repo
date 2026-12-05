@@ -22,6 +22,13 @@
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_trending",return)</action>
     </shortcut>
     <shortcut>
+        <label>Trending Recent</label>
+        <label2 />
+        <icon>DefaultFolder.png</icon>
+        <thumb />
+        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_trending_recent",return)</action>
+    </shortcut>
+    <shortcut>
         <label>Popular</label>
         <label2 />
         <icon>DefaultFolder.png</icon>

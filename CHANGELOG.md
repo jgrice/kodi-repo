@@ -2,6 +2,9 @@
 
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
+## Pack 1.8.1 (2026-12-05)
+- New **Trending Recent** row under Movies: what's trending on Trakt from this year and last year.
+
 ## Pack 1.8.0 (2026-12-05)
 - Fixed installing the pack on a new device: Magneto is no longer required. POV 6.10+ has its scrapers built in and Magneto was removed from its repo.
 - Add-on updates install automatically (the pack set the wrong setting before).
