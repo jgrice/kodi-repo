@@ -9,7 +9,8 @@
     "myvideos.extractflags": false,
     "lookandfeel.enablerssfeeds": false,
     "locale.audiolanguage": "English",
-    "locale.subtitlelanguage": "none"
+    "locale.subtitlelanguage": "none",
+    "input.enablemouse": true
   },
   "pov": {
     "auto_play_movie": "false",
@@ -48,5 +49,6 @@
     "strings": {
       "Home.MenuPosition": "2"
     }
-  }
+  },
+  "keymap": "<keymap>\n  <!-- PC mouse: middle click = Back anywhere (right click on a row opens its context menu,\n       so it can't be used to go back). Mouse side/back button already works as Back.\n       Playing video: left click = play/pause, right click = playback controls (OSD);\n       moving the mouse also shows the controls and the wheel seeks (Kodi defaults). -->\n  <global>\n    <mouse>\n      <middleclick>Back</middleclick>\n    </mouse>\n  </global>\n  <FullscreenVideo>\n    <mouse>\n      <leftclick>PlayPause</leftclick>\n      <rightclick>OSD</rightclick>\n    </mouse>\n  </FullscreenVideo>\n</keymap>\n"
 }

@@ -2,6 +2,11 @@
 
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
+## Pack 1.9.1, PC only (2026-12-10)
+- Mouse friendlier: middle click goes back anywhere (right click on a row opens its menu, so it can't go back). The mouse's side back button already works.
+- While a video plays: left click pauses or plays, right click opens the playback controls. Moving the mouse still shows the controls and the wheel still seeks.
+- Makes sure Kodi's mouse input is on.
+
 ## Pack 1.9.0 (2026-12-10)
 - **Trending Recent** row under TV Shows too (Trakt trending from this year and last year).
 - Fixed new home rows never reaching devices: the update prompt now also resets the home menu when an update changed the home rows. 1.8.1's Movies row only showed after **Reset home screen**.
