@@ -151,15 +151,18 @@ def ensure_pov_fast_mode():
 
 
 POV_MOVIES_PY = "special://home/addons/plugin.video.pov/resources/lib/menus/movies.py"
-UNRELEASED_MARK = "# Justin's Pack: hide unreleased movies"
+UNRELEASED_TAG = "# Justin's Pack: hide unreleased movies"  # on every line the pack adds
+UNRELEASED_MARK = UNRELEASED_TAG + " v2"
 UNRELEASED_ANCHOR = "\t\t\tif not meta or meta_get('blank_entry', False): return\n"
-UNRELEASED_LINE = ("\t\t\tif self.action in JGP_HIDE_UNRELEASED_IN and meta_get('status') in "
-                   "JGP_UNRELEASED: return  %s\n" % UNRELEASED_MARK)
+# POV keeps TMDb's status under meta['extra_info']; premiered is the release date (YYYY-MM-DD).
+UNRELEASED_LINE = ("\t\t\tif self.action in JGP_HIDE_UNRELEASED_IN and (meta_get('extra_info') or {}).get('status') "
+                   "in JGP_UNRELEASED or self.action in JGP_HIDE_UNRELEASED_IN and "
+                   "(meta_get('premiered') or '') > str(self.current_date)[:10]: return  %s\n" % UNRELEASED_MARK)
 # Browse lists only. Coming Soon, search, collections and your own lists (watchlist,
 # Trakt/TMDb/MDBList lists, favorites, continue watching) still show unreleased movies.
 UNRELEASED_TAIL = """
 
-%s (TMDb status) in these browse lists.
+%s: not out yet (TMDb status, or release date after today) in these browse lists.
 JGP_UNRELEASED = ('Rumored', 'Planned', 'In Production', 'Post Production')
 JGP_HIDE_UNRELEASED_IN = (
 \t'tmdb_movies_trending', 'tmdb_movies_popular', 'tmdb_movies_latest_releases', 'tmdb_movies_premieres',
@@ -171,11 +174,20 @@ JGP_HIDE_UNRELEASED_IN = (
 """ % UNRELEASED_MARK
 
 
+def strip_unreleased_patch(text):
+    """Remove what an earlier pack version added (so a newer filter can replace it)."""
+    tail = text.find("\n\n" + UNRELEASED_TAG)
+    if tail >= 0:
+        text = text[:tail] + "\n"
+    return "".join(l for l in text.splitlines(True) if UNRELEASED_TAG not in l)
+
+
 def ensure_pov_hides_unreleased():
-    """POV has no setting to hide unreleased movies, so add two lines to its movie lists:
-    skip a movie whose TMDb status is Rumored / Planned / In Production / Post Production.
-    A POV update replaces the file, so this runs again at every Kodi start. If POV's code
-    changed and the line it hooks into is gone, nothing is touched (lists show everything).
+    """POV has no setting to hide unreleased movies, so add a line to its movie lists:
+    skip a movie whose TMDb status is Rumored / Planned / In Production / Post Production,
+    or whose release date is after today. A POV update replaces the file, so this runs
+    again at every Kodi start (takes effect at the next start, since POV stays loaded).
+    If POV's code changed and the line it hooks into is gone, nothing is touched.
     Returns True if POV's file was changed."""
     if not xbmcvfs.exists(POV_MOVIES_PY):
         return False
@@ -184,6 +196,7 @@ def ensure_pov_hides_unreleased():
     f.close()
     if UNRELEASED_MARK in text:
         return False
+    text = strip_unreleased_patch(text)
     if text.count(UNRELEASED_ANCHOR) != 1:
         log("POV movie lists changed; can't hide unreleased movies with this POV version")
         return False
