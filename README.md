@@ -21,7 +21,7 @@ If the Welcome prompt doesn't appear, open **Settings** on the home bar and choo
 | Add-on | For | What setup applies |
 |---|---|---|
 | `script.jgrice.pack.firestick` | Fire TV Stick | Video cache sized to RAM (64 MB up to 1.2 GB RAM, 128 MB up to 2.4 GB, else 256 MB), smaller artwork, refresh-rate matching with a 1 s pause, Dolby Vision played as HDR10 (the TV has no Dolby Vision), at most 50 MB of old add-on zips, lighter skin options (no blur, crop or background video), Kodi's version-check add-on off, a remote keymap (Menu, long-press Select or Fast-forward opens the context menu) |
-| `script.jgrice.pack.pc` | Windows PC | 512 MB video cache |
+| `script.jgrice.pack.pc` | Windows PC | 512 MB video cache, a mouse keymap (wheel moves between home rows, middle click = Back, click to pause video), a skin patch so hovering the last poster scrolls a home row |
 | `repository.jgrice` | Both | This repo, plus kodifitzwell's repo (POV) and Hooty's repo (Arctic Horizon 2 and its helpers), so those update from their own sources |
 
 Both packs share the same home screen: Search, POV, TV Shows, Movies, Anime and Settings, with POV widget rows under TV Shows, Movies and Anime.
@@ -69,7 +69,8 @@ docs/                         generated; served by GitHub Pages, read by Kodi
 | `skin` | Arctic Horizon 2 skin strings and bools |
 | `disable_addons` | Add-ons to turn off |
 | `advancedsettings` | Written to `userdata/advancedsettings.xml`, unless a file the pack didn't write is already there |
-| `keymap` | Remote keymap, written to its own `keymaps/jgrice-pack.xml` |
+| `keymap` | Remote or mouse keymap, written to its own `keymaps/jgrice-pack.xml` |
+| `skin_patches` | Text edits to Arctic Horizon 2's files (`file`, `find`, `replace`), re-applied at every Kodi start; skipped if the skin changed |
 
 The home screen is defined by the Skin Shortcuts files in `src/_shared/home/`: `mainmenu` is the home bar, `movies`/`tvshows` are the shortcut rows and `movies-1`/`tvshows-1` are the widget rows. Each item's `<action>` is a POV path.
 
