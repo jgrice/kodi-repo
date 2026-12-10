@@ -13,6 +13,7 @@ settings.json in each pack folder describes the device profile:
 The home screen layout (Arctic Horizon 2 menus and widget rows pointing at POV)
 comes from the home/ folder and is copied into Skin Shortcuts' data folder.
 """
+import hashlib
 import json
 import os
 import secrets
@@ -98,6 +99,7 @@ def apply_settings(cfg):
     for addon_id in cfg.get("disable_addons", []):
         jsonrpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
     ensure_pov_fast_mode()
+    ensure_pov_hides_unreleased()
     write_keymap(cfg)
     secure_webserver()
     return failed
@@ -147,6 +149,51 @@ def ensure_pov_fast_mode():
     return True
 
 
+POV_MOVIES_PY = "special://home/addons/plugin.video.pov/resources/lib/menus/movies.py"
+UNRELEASED_MARK = "# Justin's Pack: hide unreleased movies"
+UNRELEASED_ANCHOR = "\t\t\tif not meta or meta_get('blank_entry', False): return\n"
+UNRELEASED_LINE = ("\t\t\tif self.action in JGP_HIDE_UNRELEASED_IN and meta_get('status') in "
+                   "JGP_UNRELEASED: return  %s\n" % UNRELEASED_MARK)
+# Browse lists only. Coming Soon, search, collections and your own lists (watchlist,
+# Trakt/TMDb/MDBList lists, favorites, continue watching) still show unreleased movies.
+UNRELEASED_TAIL = """
+
+%s (TMDb status) in these browse lists.
+JGP_UNRELEASED = ('Rumored', 'Planned', 'In Production', 'Post Production')
+JGP_HIDE_UNRELEASED_IN = (
+\t'tmdb_movies_trending', 'tmdb_movies_popular', 'tmdb_movies_latest_releases', 'tmdb_movies_premieres',
+\t'tmdb_movies_blockbusters', 'tmdb_moviesanime_popular', 'tmdb_moviesanime_latest_releases',
+\t'trakt_movies_trending', 'trakt_movies_trending_recent', 'trakt_movies_most_watched',
+\t'trakt_moviesanime_trending', 'trakt_moviesanime_most_watched',
+\t'tmdb_movies_similar', 'tmdb_movies_recommendations', 'tmdb_movies_genres', 'tmdb_moviesanime_genres',
+\t'tmdb_movies_networks', 'tmdb_movies_year', 'tmdb_moviesanime_year', 'tmdb_movies_discover', 'tmdb_media_discover')
+""" % UNRELEASED_MARK
+
+
+def ensure_pov_hides_unreleased():
+    """POV has no setting to hide unreleased movies, so add two lines to its movie lists:
+    skip a movie whose TMDb status is Rumored / Planned / In Production / Post Production.
+    A POV update replaces the file, so this runs again at every Kodi start. If POV's code
+    changed and the line it hooks into is gone, nothing is touched (lists show everything).
+    Returns True if POV's file was changed."""
+    if not xbmcvfs.exists(POV_MOVIES_PY):
+        return False
+    f = xbmcvfs.File(POV_MOVIES_PY)
+    text = f.read()
+    f.close()
+    if UNRELEASED_MARK in text:
+        return False
+    if text.count(UNRELEASED_ANCHOR) != 1:
+        log("POV movie lists changed; can't hide unreleased movies with this POV version")
+        return False
+    text = text.replace(UNRELEASED_ANCHOR, UNRELEASED_ANCHOR + UNRELEASED_LINE).rstrip("\n") + UNRELEASED_TAIL
+    f = xbmcvfs.File(POV_MOVIES_PY, "w")
+    f.write(text)
+    f.close()
+    log("POV now hides unreleased movies in browse lists")
+    return True
+
+
 ADVANCED_MARK = "<!-- managed by Justin's Pack -->"
 
 
@@ -189,6 +236,36 @@ def install_home_layout():
         out.close()
     # Deleting the hash makes Skin Shortcuts rebuild the menus on next home screen load.
     xbmcvfs.delete(SHORTCUTS_DATA + SKIN + ".hash")
+    write_marker(HOME_MARKER, home_layout_hash())
+
+
+HOME_MARKER = "special://profile/addon_data/%s/home_layout" % ADDON.getAddonInfo("id")
+
+
+def home_layout_hash():
+    """Fingerprint of this pack version's home layout files."""
+    src = os.path.join(PATH, "home")
+    h = hashlib.sha1()
+    for name in sorted(os.listdir(src)):
+        with open(os.path.join(src, name), "rb") as f:
+            h.update(name.encode() + b"\0" + f.read())
+    return h.hexdigest()
+
+
+def home_layout_changed():
+    """True if this device's home screen came from an older layout (new or changed rows)."""
+    current = ""
+    if xbmcvfs.exists(HOME_MARKER):
+        f = xbmcvfs.File(HOME_MARKER)
+        current = f.read().strip()
+        f.close()
+    return current != home_layout_hash()
+
+
+def reload_home():
+    xbmcgui.Dialog().notification(NAME, "Home screen updated. Reloading the skin...", xbmcgui.NOTIFICATION_INFO, 4000)
+    if switch_to_skin() and wait_for_skin():
+        apply_skin_settings()
 
 
 # Arctic Horizon 2 skin options set on every device. Home.DisableSearchMenu hides the
@@ -375,9 +452,7 @@ def reset_home():
                                   "Any changes you made to the home menu will be replaced."):
         return
     install_home_layout()
-    xbmcgui.Dialog().notification(NAME, "Home screen reset. Reloading the skin...", xbmcgui.NOTIFICATION_INFO, 4000)
-    if switch_to_skin() and wait_for_skin():
-        apply_skin_settings()
+    reload_home()
 
 
 def open_pov_settings():
@@ -775,14 +850,22 @@ def menu_first_run():
 
 
 def offer_updated_settings():
-    """After a pack update: offer to apply the new version's settings (not the home layout)."""
+    """After a pack update: offer to apply the new version's settings, and its home screen
+    when the update changed the home rows (that replaces any home menu edits made by hand)."""
     if applied_version() == VERSION:
         return
-    if xbmcgui.Dialog().yesno(NAME, f"{NAME} was updated to {VERSION}.\n"
-                              "Apply its latest recommended settings? Your home screen is left as is.",
-                              nolabel="Not now", yeslabel="Apply"):
+    new_home = home_layout_changed() and xbmc.getSkinDir() == SKIN
+    msg = f"{NAME} was updated to {VERSION}.\nApply its latest recommended settings?"
+    if new_home:
+        msg += " This update has new home screen rows; your home menu is reset to the pack layout."
+    else:
+        msg += " Your home screen is left as is."
+    if xbmcgui.Dialog().yesno(NAME, msg, nolabel="Not now", yeslabel="Apply"):
         failed = apply_settings(load_config())
         needs_restart = write_advancedsettings(load_config())
+        if new_home:
+            install_home_layout()
+            reload_home()
         if failed:
             xbmcgui.Dialog().ok(NAME, "These settings could not be set:\n" + ", ".join(failed))
         if needs_restart:

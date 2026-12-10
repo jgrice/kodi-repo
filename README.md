@@ -26,7 +26,7 @@ If the Welcome prompt doesn't appear, open **Settings** on the home bar and choo
 
 Both packs share the same home screen: Search, POV, TV Shows, Movies, Anime and Settings, with POV widget rows under TV Shows, Movies and Anime.
 
-Both packs also set English audio, subtitles off, automatic add-on updates, POV resume and next-episode prompts, all qualities up to 4K, uncached torrents shown, and Dolby Vision files without an HDR fallback hidden (they play green/purple on TVs without Dolby Vision). Picking a show in a home row goes straight to its next episode's sources (POV Smart Play), and Next Episodes leaves out episodes that haven't aired yet.
+Both packs also set English audio, subtitles off, automatic add-on updates, POV resume and next-episode prompts, all qualities up to 4K, uncached torrents shown, and Dolby Vision files without an HDR fallback hidden (they play green/purple on TVs without Dolby Vision). Picking a show in a home row goes straight to its next episode's sources (POV Smart Play), and Next Episodes leaves out episodes that haven't aired yet. POV's browse lists (Trending, Popular, genres and the like) leave out movies that aren't released yet (TMDb status Rumored, Planned, In Production or Post Production); Coming Soon, search and your own lists still show them. POV has no setting for this, so the pack adds two lines to POV's movie list code and puts them back at each Kodi start after a POV update.
 
 While Kodi sits idle, the pack pre-loads the home rows' posters, and once a week removes artwork that hasn't been shown for 30 days (Kodi never cleans its artwork cache by itself).
 
@@ -39,7 +39,7 @@ The **Settings** item on the home bar opens the pack menu: POV settings, TorBox 
 - **Phone remote**: turns on Kodi's web server for the Kore or Yatse phone apps, always with a password generated on the device, and shows the address and password to enter. If the web server is ever on without a password, the pack adds one.
 - **Sound output**: TV speakers (Kodi decodes everything, the default) or soundbar/receiver (Dolby Digital and DD+/Atmos passed through over HDMI).
 
-**Updates:** Kodi installs new pack versions automatically. To check now, use **Settings > Check for updates now**. After an update, the pack asks once whether to apply its new settings. Your home screen is left as is. Pack zips are also on the `jgrice` source, for **Install from zip file** on a device that can't update.
+**Updates:** Kodi installs new pack versions automatically. To check now, use **Settings > Check for updates now**. After an update, the pack asks once whether to apply its new settings. Your home screen is left as is, unless that update changed the home rows: then applying also resets the home menu to the pack layout. Pack zips are also on the `jgrice` source, for **Install from zip file** on a device that can't update.
 
 ## Making changes
 
