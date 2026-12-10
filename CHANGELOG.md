@@ -2,6 +2,11 @@
 
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
+## Pack 1.9.0 (2026-12-10)
+- **Trending Recent** row under TV Shows too (Trakt trending from this year and last year).
+- Fixed new home rows never reaching devices: the update prompt now also resets the home menu when an update changed the home rows. 1.8.1's Movies row only showed after **Reset home screen**.
+- POV browse lists hide movies that aren't released yet (TMDb status Rumored, Planned, In Production, Post Production). Coming Soon, search and your own lists still show them. Restart Kodi once after applying.
+
 ## Pack 1.8.1 (2026-12-05)
 - New **Trending Recent** row under Movies: what's trending on Trakt from this year and last year.
 

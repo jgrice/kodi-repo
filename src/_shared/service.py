@@ -2,7 +2,8 @@
 
 Kodi starts this right after the pack is installed or updated, and at every login.
 - Device not set up yet: once Kodi is idle, offer setup.
-- Pack updated since setup: offer to apply the new version's settings (asked once per version).
+- Set up: re-apply the POV unreleased-movies filter (a POV update removes it).
+- Pack updated since setup: offer to apply the new version's settings, and its home rows if they changed.
 - Arctic Horizon 2 active: apply the pack's skin options (hide the skin's own search icon).
 - Then keeps running: pre-loads home screen widget artwork while Kodi is idle (prewarm.py).
 """
@@ -31,8 +32,11 @@ if not packlib.setup_done():
     # asking about switching skin. Wait for all of that before the Welcome prompt.
     if packlib.wait_for_addons() and wait_until_idle():
         packlib.menu_first_run()
-elif packlib.applied_version() != packlib.VERSION and wait_until_idle():
-    packlib.offer_updated_settings()
+else:
+    # POV updates replace its files: put the unreleased-movies filter back (takes effect next start).
+    packlib.ensure_pov_hides_unreleased()
+    if packlib.applied_version() != packlib.VERSION and wait_until_idle():
+        packlib.offer_updated_settings()
 
 # Skin options can only be set while Arctic Horizon 2 is active, which after first-run
 # setup is a few seconds later (once the user keeps the skin). Keep trying for 10 minutes.
