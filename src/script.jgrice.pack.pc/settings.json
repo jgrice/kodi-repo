@@ -50,5 +50,12 @@
       "Home.MenuPosition": "2"
     }
   },
-  "keymap": "<keymap>\n  <!-- PC mouse: middle click = Back anywhere (right click on a row opens its context menu,\n       so it can't be used to go back). Mouse side/back button already works as Back.\n       Playing video: left click = play/pause, right click = playback controls (OSD);\n       moving the mouse also shows the controls and the wheel seeks (Kodi defaults). -->\n  <global>\n    <mouse>\n      <middleclick>Back</middleclick>\n    </mouse>\n  </global>\n  <FullscreenVideo>\n    <mouse>\n      <leftclick>PlayPause</leftclick>\n      <rightclick>OSD</rightclick>\n    </mouse>\n  </FullscreenVideo>\n</keymap>\n"
+  "keymap": "<keymap>\n  <!-- PC mouse. Home screen: the wheel moves between rows (Arctic Horizon 2 only lets the\n       current row take the mouse, so pointing at another row did nothing).\n       Middle click = Back anywhere (in a home row: back to its start, again: the menu).\n       The mouse side/back button already works as Back.\n       Playing video: left click = play/pause, right click = playback controls (OSD);\n       moving the mouse also shows the controls and the wheel seeks (Kodi defaults). -->\n  <global>\n    <mouse>\n      <middleclick>Back</middleclick>\n    </mouse>\n  </global>\n  <Home>\n    <mouse>\n      <wheelup>Up</wheelup>\n      <wheeldown>Down</wheeldown>\n    </mouse>\n  </Home>\n  <FullscreenVideo>\n    <mouse>\n      <leftclick>PlayPause</leftclick>\n      <rightclick>OSD</rightclick>\n    </mouse>\n  </FullscreenVideo>\n</keymap>\n",
+  "skin_patches": [
+    {
+      "file": "1080i/Includes_Lists.xml",
+      "find": "<include name=\"List_Poster_Row\">\n        <param name=\"movement\">6</param>",
+      "replace": "<include name=\"List_Poster_Row\">\n        <param name=\"movement\">5</param>"
+    }
+  ]
 }

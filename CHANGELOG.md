@@ -3,9 +3,11 @@
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
 ## Pack 1.9.1, PC only (2026-12-10)
-- Mouse friendlier: middle click goes back anywhere (right click on a row opens its menu, so it can't go back). The mouse's side back button already works.
+- Home screen with a mouse: the wheel moves between rows. Arctic Horizon 2 only lets the current row take the mouse, so pointing at another row did nothing. Hover to pick a poster; hover the last poster on the right to scroll the row along.
+- Middle click goes back anywhere (in a home row: back to its start, again: the menu). The mouse's side back button already works.
 - While a video plays: left click pauses or plays, right click opens the playback controls. Moving the mouse still shows the controls and the wheel still seeks.
 - Makes sure Kodi's mouse input is on.
+- New per-profile `skin_patches` (small edits to the skin's files, re-applied at every Kodi start after a skin update).
 
 ## Pack 1.9.0 (2026-12-10)
 - **Trending Recent** row under TV Shows too (Trakt trending from this year and last year).

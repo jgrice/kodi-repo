@@ -100,6 +100,7 @@ def apply_settings(cfg):
         jsonrpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=False)
     ensure_pov_fast_mode()
     ensure_pov_hides_unreleased()
+    ensure_skin_patches(cfg)
     write_keymap(cfg)
     secure_webserver()
     return failed
@@ -192,6 +193,34 @@ def ensure_pov_hides_unreleased():
     f.close()
     log("POV now hides unreleased movies in browse lists")
     return True
+
+
+SKIN_HOME = "special://home/addons/%s/" % SKIN
+
+
+def ensure_skin_patches(cfg=None):
+    """The profile's "skin_patches": small text edits to Arctic Horizon 2's files (PC: home rows
+    scroll sideways when the mouse hovers the last poster). A skin update replaces the files,
+    so this runs at every Kodi start. An edit whose text isn't found (skin changed) is skipped.
+    Returns True if a file was changed (the skin must reload to see it)."""
+    changed = False
+    for patch in (cfg or load_config()).get("skin_patches", []):
+        path = SKIN_HOME + patch["file"]
+        if not xbmcvfs.exists(path):
+            continue
+        f = xbmcvfs.File(path)
+        text = f.read()
+        f.close()
+        if text.count(patch["find"]) != 1:
+            if patch["replace"] not in text:
+                log("skin patch for %s no longer matches this skin version" % patch["file"])
+            continue
+        f = xbmcvfs.File(path, "w")
+        f.write(text.replace(patch["find"], patch["replace"]))
+        f.close()
+        log("patched skin file %s" % patch["file"])
+        changed = True
+    return changed
 
 
 ADVANCED_MARK = "<!-- managed by Justin's Pack -->"
