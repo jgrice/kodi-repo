@@ -3,7 +3,7 @@
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
 ## Pack 1.9.2 (2026-12-10)
-- Fixed the unreleased-movies filter from 1.9.0, which hid nothing: POV keeps TMDb's status in a different place than the filter looked. It now also hides movies whose release date is after today (some are marked Released early). Restart Kodi twice after the update: once to install the fix, once to load it.
+- Fixed the unreleased-movies filter from 1.9.0, which hid nothing: POV keeps TMDb's status in a different place than the filter looked. It now also hides movies whose release date is after today (some are marked Released early). Restart Kodi once after applying the update.
 
 ## Pack 1.9.1, PC only (2026-12-10)
 - Home screen with a mouse: the wheel moves between rows. Arctic Horizon 2 only lets the current row take the mouse, so pointing at another row did nothing. Hover to pick a poster; hover the last poster on the right to scroll the row along.
