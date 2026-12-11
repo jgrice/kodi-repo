@@ -313,9 +313,10 @@ def reload_home():
 # Arctic Horizon 2 skin options set on every device. Home.DisableSearchMenu hides the
 # skin's own search icon, since the home menu has POV's Search.
 SKIN_BOOLS = ("Home.DisableSearchMenu",)
-# View for POV's folder menus (content "none"): 500 = Square Wall, smaller tiles, more per screen.
+# View for POV's folder menus (content "none"): 501 = Square List, names in a list with a small icon
+# (Square Wall's tiles all had the same icon). Lists of movies and shows keep their poster views.
 # Stored per plugin by script.skinvariables, so other add-ons keep the skin default.
-POV_FOLDER_VIEW = "500"
+POV_FOLDER_VIEW = "501"
 VIEWTYPES_FILE = "special://profile/addon_data/script.skinvariables/%s-viewtypes.json" % SKIN
 
 
@@ -446,7 +447,7 @@ def set_up_device(confirm=True):
         progress.close()
         dialog.ok(NAME, "Some add-ons are still missing: %s.\n"
                         "Let Kodi finish installing (or install Justin's Pack again), then run "
-                        "Settings > Set Up This Device." % ", ".join(missing_addons()))
+                        "Settings > Set up this device." % ", ".join(missing_addons()))
         return False
     progress.update(25, NAME, "Setting up: applying settings...")
     failed = apply_settings(cfg)
@@ -459,7 +460,7 @@ def set_up_device(confirm=True):
     switched = switch_to_skin()
     if not switched or not wait_for_skin():
         dialog.ok(NAME, "Couldn't switch to Arctic Horizon 2.\n"
-                        "Pick it under Kodi Settings > Interface > Skin, then run Settings > Reset Home Screen.")
+                        "Pick it under Kodi settings > Interface > Skin, then run Settings > Reset home screen.")
         return True
     apply_skin_settings()  # may rebuild the skin's views and reload once
     xbmc.Monitor().waitForAbort(2)
@@ -497,9 +498,48 @@ def reset_home():
     reload_home()
 
 
+def run_and_wait(builtin):
+    """Run a builtin that opens a dialog (add-on settings, a list) and wait until it closes,
+    so a menu shown afterwards doesn't land on top of it."""
+    xbmc.executebuiltin(builtin)
+    monitor = xbmc.Monitor()
+    for _ in range(20):  # up to 10 s for the dialog to appear
+        if xbmc.getCondVisibility("System.HasActiveModalDialog") or monitor.abortRequested():
+            break
+        monitor.waitForAbort(0.5)
+    wait_for_quiet(1)
+
+
 def open_pov_settings():
-    """POV's own Settings menu (its settings, My Services, cache cleaning, view modes...)."""
-    xbmc.executebuiltin('ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.settings",return)')
+    """POV's settings dialog (a normal Kodi settings window)."""
+    run_and_wait("Addon.OpenSettings(plugin.video.pov)")
+
+
+def open_pov_menu():
+    """POV's own main menu, for anything the home screen doesn't cover (its lists, tools, view modes)."""
+    xbmc.executebuiltin('ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main",return)')
+
+
+def open_kodi_settings():
+    xbmc.executebuiltin("ActivateWindow(Settings)")
+
+
+SEARCHES = (
+    ("Movies", "movie"),
+    ("TV shows", "tvshow"),
+    ("People", "people"),
+    ("Collections", "tmdb_collections"),
+)
+
+
+def search():
+    """Search on the home bar: pick what to search, type it, see results. Recent searches
+    are in the Search tab's Browse row."""
+    choice = xbmcgui.Dialog().select("Search", [label for label, _ in SEARCHES])
+    if choice < 0:
+        return
+    xbmc.executebuiltin("RunPlugin(plugin://plugin.video.pov/?mode=get_search_term&search_type=%s)"
+                        % SEARCHES[choice][1])
 
 
 SERVICES = (("TorBox", "tb.token"), ("Trakt", "trakt.token"))
@@ -824,15 +864,26 @@ def sound_output():
         dialog.ok(NAME, "Kodi didn't accept the change. Set it under Kodi settings > System > Audio.")
 
 
+def show_menu(heading, items):
+    """A pick list that comes back after each action, with that item still focused.
+    Back closes it. Items marked leave=True open another screen, so the list closes after them."""
+    choice = 0
+    while True:
+        choice = xbmcgui.Dialog().select(heading, [label for label, _, _ in items], preselect=choice)
+        if choice < 0:
+            return
+        _, action, leave = items[choice]
+        action()
+        if leave:
+            return
+
+
 def this_device_menu():
-    items = [
-        ("Device info", device_info),
-        ("Phone remote (Kore / Yatse)", phone_remote),
-        ("Sound output: TV or soundbar", sound_output),
-    ]
-    choice = xbmcgui.Dialog().select("This device", [label for label, _ in items])
-    if choice >= 0:
-        items[choice][1]()
+    show_menu("This device", [
+        ("Device info", device_info, False),
+        ("Phone remote (Kore / Yatse)", phone_remote, False),
+        ("Sound output: TV or soundbar", sound_output, False),
+    ])
 
 
 def set_up_and_sign_in(confirm=True):
@@ -841,21 +892,27 @@ def set_up_and_sign_in(confirm=True):
         finish_with_restart_notice()
 
 
+# The Settings menu. The home bar's Settings item opens it; the same items, in the same order
+# and words, are the Settings tab's Browse row (home/skin.arctic.horizon.2-settings.DATA.xml,
+# each running RunScript(<pack id>,<action>)). Change both together.
+# (label, RunScript action, function, leave): leave=True opens another screen or reloads the skin,
+# so the menu closes after it.
+SETTINGS = [
+    ("Sign in to TorBox / Trakt", "signin", sign_in, False),
+    ("This device", "device", this_device_menu, False),
+    ("POV settings", "povsettings", open_pov_settings, False),
+    ("POV menu", "povmenu", open_pov_menu, True),
+    ("Kodi settings", "kodisettings", open_kodi_settings, True),
+    ("Check for updates", "update", check_for_updates, False),
+    ("Clear caches", "clearcache", clear_caches, False),
+    ("Set up this device", "setup", set_up_and_sign_in, True),
+    ("Reset home screen", "resethome", reset_home, True),
+]
+
+
 def menu():
-    """The pack menu (Settings on the home bar, or the pack in Program add-ons)."""
-    items = [
-        ("POV settings", open_pov_settings),
-        ("Sign in to TorBox / Trakt", sign_in),
-        ("Kodi settings", lambda: xbmc.executebuiltin("ActivateWindow(Settings)")),
-        ("Clear caches (fixes stuck or stale rows)", clear_caches),
-        ("Check for updates now", check_for_updates),
-        ("This device: info, phone remote, sound", this_device_menu),
-        ("Set up this device", set_up_and_sign_in),
-        ("Reset home screen", reset_home),
-    ]
-    choice = xbmcgui.Dialog().select("%s  v%s" % (NAME, VERSION), [label for label, _ in items])
-    if choice >= 0:
-        items[choice][1]()
+    """The Settings menu (Settings on the home bar, or the pack in Program add-ons)."""
+    show_menu("Settings", [(label, func, leave) for label, _, func, leave in SETTINGS])
 
 
 def wait_for_quiet(seconds=3):
@@ -876,7 +933,7 @@ def offer_sign_in():
                               nolabel="Later", yeslabel="Sign in"):
         sign_in()
     else:
-        xbmcgui.Dialog().notification(NAME, "You can sign in later from Settings > Sign In",
+        xbmcgui.Dialog().notification(NAME, "You can sign in later from Settings > Sign in to TorBox / Trakt",
                                       xbmcgui.NOTIFICATION_INFO, 5000)
 
 

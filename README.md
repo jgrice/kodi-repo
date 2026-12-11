@@ -24,7 +24,7 @@ If the Welcome prompt doesn't appear, open **Settings** on the home bar and choo
 | `script.jgrice.pack.pc` | Windows PC | 512 MB video cache, a mouse keymap (wheel moves between home rows, middle click = Back, click to pause video), a skin patch so hovering the last poster scrolls a home row |
 | `repository.jgrice` | Both | This repo, plus kodifitzwell's repo (POV) and Hooty's repo (Arctic Horizon 2 and its helpers), so those update from their own sources |
 
-Both packs share the same home screen: Search, POV, TV Shows, Movies, Anime and Settings, with POV widget rows under TV Shows, Movies and Anime.
+Both packs share the same home screen: Search, TV shows, Movies, Anime and Settings. TV shows, Movies and Anime have POV rows, ending in a **Browse** row (genres, years, networks and the like). Search asks what to search, then opens the keyboard; its **Recent searches** row has past searches. POV's folder pages use a plain list, and lists have no ".." item (use Back).
 
 Both packs also set English audio, subtitles off, automatic add-on updates, POV resume and next-episode prompts, all qualities up to 4K, uncached torrents shown, and Dolby Vision files without an HDR fallback hidden (they play green/purple on TVs without Dolby Vision). Picking a show in a home row goes straight to its next episode's sources (POV Smart Play), and Next Episodes leaves out episodes that haven't aired yet. POV's browse lists (Trending, Popular, genres and the like) leave out movies that aren't released yet (TMDb status Rumored, Planned, In Production or Post Production, or a release date after today); Coming Soon, search and your own lists still show them. POV has no setting for this, so the pack adds a line to POV's movie list code, puts it back at each Kodi start after a POV update, and it takes effect from the next Kodi start.
 
@@ -32,14 +32,14 @@ While Kodi sits idle, the pack pre-loads the home rows' posters, and once a week
 
 ## Using it
 
-The **Settings** item on the home bar opens the pack menu: POV settings, TorBox / Trakt sign-in, Kodi settings, clear caches (POV's, plus Kodi's artwork if you choose), check for updates, **This device**, set up this device, and reset home screen.
+The **Settings** item on the home bar opens the Settings menu (the same items are the Settings tab's row): sign in to TorBox / Trakt, **This device**, POV settings, POV menu (POV's own menus and tools), Kodi settings, check for updates, clear caches (POV's, plus Kodi's artwork if you choose), set up this device, and reset home screen. After each one the menu comes back; Back closes it.
 
 **This device** has:
 - **Device info**: versions, RAM and video cache, free storage, artwork count, IP address, sign-in status.
 - **Phone remote**: turns on Kodi's web server for the Kore or Yatse phone apps, always with a password generated on the device, and shows the address and password to enter. If the web server is ever on without a password, the pack adds one.
 - **Sound output**: TV speakers (Kodi decodes everything, the default) or soundbar/receiver (Dolby Digital and DD+/Atmos passed through over HDMI).
 
-**Updates:** Kodi installs new pack versions automatically. To check now, use **Settings > Check for updates now**. After an update, the pack asks once whether to apply its new settings. Your home screen is left as is, unless that update changed the home rows: then applying also resets the home menu to the pack layout. Pack zips are also on the `jgrice` source, for **Install from zip file** on a device that can't update.
+**Updates:** Kodi installs new pack versions automatically. To check now, use **Settings > Check for updates**. After an update, the pack asks once whether to apply its new settings. Your home screen is left as is, unless that update changed the home rows: then applying also resets the home menu to the pack layout. Pack zips are also on the `jgrice` source, for **Install from zip file** on a device that can't update.
 
 ## Making changes
 
@@ -72,7 +72,7 @@ docs/                         generated; served by GitHub Pages, read by Kodi
 | `keymap` | Remote or mouse keymap, written to its own `keymaps/jgrice-pack.xml` |
 | `skin_patches` | Text edits to Arctic Horizon 2's files (`file`, `find`, `replace`), re-applied at every Kodi start; skipped if the skin changed |
 
-The home screen is defined by the Skin Shortcuts files in `src/_shared/home/`: `mainmenu` is the home bar, `movies`/`tvshows` are the shortcut rows and `movies-1`/`tvshows-1` are the widget rows. Each item's `<action>` is a POV path.
+The home screen is defined by the Skin Shortcuts files in `src/_shared/home/`: `mainmenu` is the home bar, `movies`/`tvshows`/`anime`/`search`/`settings` are each tab's Browse row (also opened by pressing Up), and the `-1` files are the poster rows. `skin.arctic.horizon.2.properties` sets each tab's spotlight and turns on its Browse row. Each item's `<action>` is a POV path or a `RunScript({PACK_ID},<action>)` from `packlib.SETTINGS`; keep the `settings` file and `packlib.SETTINGS` in step.
 
 To release a change:
 
