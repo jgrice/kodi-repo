@@ -6,18 +6,10 @@
         <defaultID>search</defaultID>
         <icon>special://skin/extras/icons/magnifying-glass.png</icon>
         <thumb />
-        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.search",return)</action>
+        <action>RunScript({PACK_ID},search)</action>
     </shortcut>
     <shortcut>
-        <label>POV</label>
-        <label2 />
-        <defaultID>pov</defaultID>
-        <icon>special://skin/extras/icons/circle-play.png</icon>
-        <thumb />
-        <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main",return)</action>
-    </shortcut>
-    <shortcut>
-        <label>TV Shows</label>
+        <label>TV shows</label>
         <label2 />
         <defaultID>tvshows</defaultID>
         <icon>special://skin/extras/icons/tv.png</icon>

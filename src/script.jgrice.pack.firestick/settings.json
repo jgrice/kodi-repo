@@ -12,7 +12,8 @@
     "videoplayer.adjustrefreshrate": 2,
     "videoplayer.allowedhdrformats": [
       1
-    ]
+    ],
+    "filelists.showparentdiritems": false
   },
   "optional_settings": {
     "videoscreen.delayrefreshchange": 10

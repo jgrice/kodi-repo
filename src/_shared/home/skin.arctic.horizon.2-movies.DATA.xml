@@ -3,28 +3,28 @@
     <shortcut>
         <label>Genres</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/masks-theater.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.genres&amp;menu_type=movie",return)</action>
     </shortcut>
     <shortcut>
         <label>Years</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/calendar.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.years&amp;menu_type=movie",return)</action>
     </shortcut>
     <shortcut>
-        <label>Because You Watched</label>
+        <label>Because you watched</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/thumbs-up.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.because_you_watched&amp;menu_type=movie",return)</action>
     </shortcut>
     <shortcut>
-        <label>Oscar Winners</label>
+        <label>Oscar winners</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/trophy.png</icon>
         <thumb />
         <action>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_oscar_winners",return)</action>
     </shortcut>

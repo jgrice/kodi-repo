@@ -2,6 +2,17 @@
 
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
+## Pack 2.0.0 (2026-12-11)
+Menus made to feel like one app (menu UI review). Choose **Apply** when asked: it resets the home screen.
+- Home bar: Search, TV shows, Movies, Anime, Settings. The POV icon is gone; POV's own menu is in Settings > POV menu.
+- Each tab ends in a **Browse** row with what used to be hidden behind pressing Up (genres, years, networks, because you watched; anime calendar and genres).
+- Search asks Movies, TV shows, People or Collections, then opens the keyboard. Past searches are in the Search tab's **Recent searches** row.
+- One Settings menu: the home bar item and the Settings tab's row have the same items in the same order and words, with real icons. New: POV menu. My Services is replaced by Sign in to TorBox / Trakt.
+- Settings and This device come back after each action instead of closing; Back closes them.
+- POV folder pages (genres, years, search history) use a plain list instead of tiles that all had the same icon. Lists have no ".." item; Back goes back.
+- Dropped the Trending rows; Trending recent stays and now also fills the TV shows and Movies spotlight.
+- Sentence case on every menu label and message.
+
 ## Pack 1.9.2 (2026-12-10)
 - Fixed the unreleased-movies filter from 1.9.0, which hid nothing: POV keeps TMDb's status in a different place than the filter looked. It now also hides movies whose release date is after today (some are marked Released early). Restart Kodi once after applying the update.
 

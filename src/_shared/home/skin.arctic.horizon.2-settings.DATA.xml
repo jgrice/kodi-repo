@@ -1,51 +1,65 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <shortcuts>
     <shortcut>
-        <label>POV Settings</label>
+        <label>Sign in to TorBox / Trakt</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/key.png</icon>
         <thumb />
-        <action>RunPlugin(plugin://plugin.video.pov/?mode=open_settings)</action>
+        <action>RunScript({PACK_ID},signin)</action>
     </shortcut>
     <shortcut>
-        <label>My Services</label>
+        <label>This device</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/display.png</icon>
         <thumb />
-        <action>RunPlugin(plugin://plugin.video.pov/?mode=myservices)</action>
+        <action>RunScript({PACK_ID},device)</action>
     </shortcut>
     <shortcut>
-        <label>Kodi Settings</label>
+        <label>POV settings</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/sliders.png</icon>
         <thumb />
-        <action>ActivateWindow(Settings)</action>
+        <action>RunScript({PACK_ID},povsettings)</action>
     </shortcut>
     <shortcut>
-        <label>Clear Caches</label>
+        <label>POV menu</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/circle-play.png</icon>
         <thumb />
-        <action>RunScript({PACK_ID},clearcache)</action>
+        <action>RunScript({PACK_ID},povmenu)</action>
     </shortcut>
     <shortcut>
-        <label>Check for Updates</label>
+        <label>Kodi settings</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/gear.png</icon>
+        <thumb />
+        <action>RunScript({PACK_ID},kodisettings)</action>
+    </shortcut>
+    <shortcut>
+        <label>Check for updates</label>
+        <label2 />
+        <icon>special://skin/extras/icons/cloud-arrow-down.png</icon>
         <thumb />
         <action>RunScript({PACK_ID},update)</action>
     </shortcut>
     <shortcut>
-        <label>Set Up This Device</label>
+        <label>Clear caches</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/broom.png</icon>
+        <thumb />
+        <action>RunScript({PACK_ID},clearcache)</action>
+    </shortcut>
+    <shortcut>
+        <label>Set up this device</label>
+        <label2 />
+        <icon>special://skin/extras/icons/screwdriver-wrench.png</icon>
         <thumb />
         <action>RunScript({PACK_ID},setup)</action>
     </shortcut>
     <shortcut>
-        <label>Reset Home Screen</label>
+        <label>Reset home screen</label>
         <label2 />
-        <icon>DefaultFolder.png</icon>
+        <icon>special://skin/extras/icons/house.png</icon>
         <thumb />
         <action>RunScript({PACK_ID},resethome)</action>
     </shortcut>

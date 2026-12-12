@@ -10,7 +10,8 @@
     "lookandfeel.enablerssfeeds": false,
     "locale.audiolanguage": "English",
     "locale.subtitlelanguage": "none",
-    "input.enablemouse": true
+    "input.enablemouse": true,
+    "filelists.showparentdiritems": false
   },
   "pov": {
     "auto_play_movie": "false",
