@@ -10,6 +10,8 @@ again on the next idle spell. A full pass runs at most every REFRESH_HOURS.
 
 Once a week, also while idle, artwork that hasn't been shown for PRUNE_DAYS is removed, since
 Kodi never cleans its texture cache and a Fire Stick has little storage.
+
+Once a day, also while idle, add-on updates are installed (see "add-on updates" in packlib.py).
 """
 import html
 import json
@@ -30,6 +32,8 @@ ART_TYPES = ("poster", "landscape", "thumb")
 PRUNE_DAYS = 30             # remove artwork not shown for this long
 PRUNE_EVERY_DAYS = 7
 STAMP = "special://profile/addon_data/%s/prewarm_last" % packlib.ADDON.getAddonInfo("id")
+UPDATE_EVERY_HOURS = 24
+UPDATE_STAMP = "special://profile/addon_data/%s/updates_last" % packlib.ADDON.getAddonInfo("id")
 PRUNE_STAMP = "special://profile/addon_data/%s/prune_last" % packlib.ADDON.getAddonInfo("id")
 WIDGET_PATH = re.compile(r'plugin://plugin\.video\.pov/[^"\'<\]]+')
 
@@ -119,8 +123,15 @@ def run_pass(monitor):
 
 
 def loop(monitor):
-    """Runs for the life of the service: wait for idle, pre-load, sleep until the next refresh."""
+    """Runs for the life of the service: reload the home screen after a POV update; when idle,
+    install updates, then pre-load artwork."""
     while not monitor.abortRequested():
+        packlib.reload_after_update()
+        if (is_idle() and time.time() - last_run(UPDATE_STAMP) > UPDATE_EVERY_HOURS * 3600
+                and packlib.updates_wanted()):
+            mark_run(UPDATE_STAMP)  # first: a pack update restarts this service
+            packlib.install_updates(monitor, min_wait=60, quiet=60, limit=900)
+            packlib.reload_after_update()
         if is_idle() and time.time() - last_run(PRUNE_STAMP) > PRUNE_EVERY_DAYS * 86400:
             packlib.prune_textures(days=PRUNE_DAYS, keep_going=lambda: is_idle() and not monitor.abortRequested())
             if is_idle():  # finished without being interrupted
@@ -128,5 +139,5 @@ def loop(monitor):
         if is_idle() and time.time() - last_run() > REFRESH_HOURS * 3600:
             if run_pass(monitor):
                 mark_run()
-        if monitor.waitForAbort(60):
+        if monitor.waitForAbort(10):
             break

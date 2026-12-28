@@ -2,6 +2,12 @@
 
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
+## Pack 2.0.1 (2026-12-28)
+- POV updates no longer break the home screen. Kodi installed them at startup, while the home rows were loading from POV, so the rows failed and stayed empty.
+- Updates to POV, the skin, the pack and other add-ons now install once a day while Kodi is idle, or from **Settings > Check for updates**. Kodi only shows a notice.
+- After a POV or skin update, however it was installed, the pack puts its changes back (including the unreleased-movies filter) and reloads the home screen once.
+- Check for updates now says which add-ons it updated.
+
 ## Pack 2.0.0 (2026-12-11)
 Menus made to feel like one app (menu UI review). Choose **Apply** when asked: it resets the home screen.
 - Home bar: Search, TV shows, Movies, Anime, Settings. The POV icon is gone; POV's own menu is in Settings > POV menu.
