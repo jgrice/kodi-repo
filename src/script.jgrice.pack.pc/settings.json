@@ -4,7 +4,7 @@
   "settings": {
     "filecache.memorysize": 512,
     "filecache.readfactor": 600,
-    "general.addonupdates": 0,
+    "general.addonupdates": 1,
     "myvideos.extractthumb": false,
     "myvideos.extractflags": false,
     "lookandfeel.enablerssfeeds": false,

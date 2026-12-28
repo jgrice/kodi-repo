@@ -639,63 +639,138 @@ def installed_pack_version():
 
 KODI_BUSY = "Window.IsVisible(extendedprogressdialog) | Window.IsActive(busydialog) | Window.IsActive(busydialognocancel)"
 
+# ---------- add-on updates ----------
+# Kodi checks its repositories right after it starts. When it also installs what it finds, POV is
+# swapped out while the home rows are loading from it: every row fails and stays empty, and Kodi asks
+# to install the "missing" POV. So Kodi only notifies, and the pack installs updates at a quiet moment
+# (idle, or Settings > Check for updates), then reloads the home screen if POV or the skin changed.
+UPDATE_MODE = "general.addonupdates"
+INSTALL_UPDATES, NOTIFY_ONLY, NEVER_CHECK = 0, 1, 2
+HOME_WINDOW = 10000
+# Home window properties (gone when Kodi closes): the POV and skin versions the home screen
+# loaded with, and the ones the pack's patches were last applied to.
+LOADED_WITH = "jgrice.pack.loaded_with"
+PATCHED = "jgrice.pack.patched"
 
-def wait_for_repo_check(progress, monitor, start, end, limit=60):
-    """Run Kodi's own repository check and wait until its background progress has finished."""
-    xbmc.executebuiltin("UpdateAddonRepos")
-    waited, quiet, seen = 0.0, 0, False
-    while waited < limit and not monitor.abortRequested() and not progress.iscanceled():
-        busy = xbmc.getCondVisibility(KODI_BUSY)
-        seen = seen or busy
-        quiet = 0 if busy else quiet + 1
-        if (seen and quiet >= 6) or (not seen and waited >= 8):  # finished, or nothing to show
-            return
-        monitor.waitForAbort(0.5)
-        waited += 0.5
-        progress.update(start + int((end - start) * waited / limit))
+
+def no_updates_at_startup():
+    """Switch Kodi from installing updates by itself to notifying. Also puts the setting back if Kodi
+    closed during install_updates(). "Never check" (picked by hand) is left alone."""
+    if get_kodi_setting(UPDATE_MODE) == INSTALL_UPDATES:
+        jsonrpc("Settings.SetSettingValue", setting=UPDATE_MODE, value=NOTIFY_ONLY)
+
+
+def addon_versions():
+    """{add-on id: version} for every enabled add-on. One being replaced is briefly missing."""
+    found = jsonrpc("Addons.GetAddons", properties=["version"]).get("result", {}).get("addons") or []
+    return {a["addonid"]: a["version"] for a in found}
+
+
+def install_updates(monitor, min_wait, quiet, limit, progress=None):
+    """Have Kodi check its repositories and install every update. Returns when no add-on has changed
+    for `quiet` seconds (after at least `min_wait`), or after `limit` seconds.
+    Returns {add-on id: new version} for the add-ons that changed."""
+    never = get_kodi_setting(UPDATE_MODE) not in (INSTALL_UPDATES, NOTIFY_ONLY)
+    before = last = addon_versions()
+    waited = still = 0
+    jsonrpc("Settings.SetSettingValue", setting=UPDATE_MODE, value=INSTALL_UPDATES)
+    try:
+        xbmc.executebuiltin("UpdateAddonRepos")
+        while waited < limit and (waited < min_wait or still < quiet):
+            if monitor.waitForAbort(1) or (progress is not None and progress.iscanceled()):
+                break
+            waited += 1
+            now = addon_versions()
+            busy = now != last or xbmc.getCondVisibility(KODI_BUSY)
+            still = 0 if busy else still + 1
+            last = now
+            if progress is not None:
+                progress.update(min(95, int(100 * waited / (min_wait + quiet))))
+    finally:
+        # Installs already started carry on after this.
+        jsonrpc("Settings.SetSettingValue", setting=UPDATE_MODE, value=NEVER_CHECK if never else NOTIFY_ONLY)
+    changed = {a: v for a, v in last.items() if before.get(a) != v}
+    log("add-on updates installed: %s" % (", ".join("%s %s" % c for c in sorted(changed.items())) or "none"))
+    return changed
+
+
+def updates_wanted():
+    """False if Kodi is set to never check for updates (picked by hand)."""
+    return get_kodi_setting(UPDATE_MODE) != NEVER_CHECK
+
+
+def pov_and_skin():
+    """The installed POV and skin versions as text, or "" while one is being replaced or missing."""
+    versions = addon_versions()
+    pair = [versions.get("plugin.video.pov"), versions.get(SKIN)]
+    return " / ".join(pair) if all(pair) else ""
+
+
+def note_loaded_versions():
+    """At service start: remember what the home screen loaded with. Kept if already noted, so an
+    update that also restarted this service (a pack update) still gets its reload."""
+    window = xbmcgui.Window(HOME_WINDOW)
+    if not window.getProperty(LOADED_WITH):
+        window.setProperty(LOADED_WITH, pov_and_skin())
+
+
+def reload_after_update():
+    """Called every few seconds by the service. If POV or the skin was updated (by the pack, Kodi or
+    by hand) since the home screen loaded, put the pack's patches back and reload the home screen
+    once, so its rows load from the new POV. Waits for the home screen to be open with nothing
+    playing and no dialog up. Returns True when it reloaded."""
+    current = pov_and_skin()
+    window = xbmcgui.Window(HOME_WINDOW)
+    loaded = window.getProperty(LOADED_WITH)
+    if not current or loaded == current:
+        return False
+    if not loaded:
+        window.setProperty(LOADED_WITH, current)
+        return False
+    if window.getProperty(PATCHED) != current:
+        ensure_pov_fast_mode()
+        ensure_pov_hides_unreleased()
+        ensure_skin_patches()
+        window.setProperty(PATCHED, current)
+    if xbmc.getSkinDir() == SKIN:
+        if (not xbmc.getCondVisibility("Window.IsActive(home)") or xbmc.getCondVisibility(BUSY)
+                or xbmc.getCondVisibility("Player.HasMedia")):
+            return False  # try again next time
+        log("POV or the skin was updated (%s -> %s): reloading the home screen" % (loaded, current))
+        xbmc.executebuiltin("ReloadSkin()")
+    window.setProperty(LOADED_WITH, current)
+    return True
 
 
 def check_for_updates():
-    """Check every repository (Kodi's own check, with a progress window), wait for a newer pack
-    to install, then say what happened."""
+    """Install every available add-on update now, with a progress window, then say what happened."""
     dialog = xbmcgui.Dialog()
-    monitor = xbmc.Monitor()
     progress = xbmcgui.DialogProgress()
-    progress.create(NAME, "Checking for updates...\nThis also checks POV, the skin and the other add-ons.")
-    current = installed_pack_version()
-    wait_for_repo_check(progress, monitor, 0, 40)
-    latest = latest_pack_version()
-    if progress.iscanceled():
-        progress.close()
-        return
-    if latest is None:
-        progress.close()
-        dialog.ok(NAME, "Couldn't reach the repository. Check the internet connection and try again.")
-        return
-    if _vtuple(installed_pack_version()) >= _vtuple(latest):
-        progress.close()
-        now = installed_pack_version()
-        if now != current:
-            dialog.ok(NAME, "Updated to v%s.\nIf it asks to apply new settings, choose Apply." % now)
-        else:
-            dialog.ok(NAME, "Check finished. You're up to date (v%s)." % now)
-        return
-    waited, limit = 0, 120
-    while waited < limit and not monitor.abortRequested() and not progress.iscanceled():
-        progress.update(40 + int(60 * waited / limit), "Update found: v%s (you have v%s).\nDownloading and installing... %ds"
-                        % (latest, current, waited))
-        if _vtuple(installed_pack_version()) >= _vtuple(latest):
-            progress.close()
-            dialog.ok(NAME, "Updated to v%s.\nIf it asks to apply new settings, choose Apply." % latest)
-            return
-        monitor.waitForAbort(2)
-        waited += 2
+    progress.create(NAME, "Checking for updates...\nThis also updates POV, the skin and the other add-ons.")
+    changed = install_updates(xbmc.Monitor(), min_wait=20, quiet=10, limit=180, progress=progress)
     canceled = progress.iscanceled()
+    latest = None if canceled else latest_pack_version()
     progress.close()
-    if not canceled:
-        dialog.ok(NAME, "v%s is available but Kodi hasn't installed it yet.\n"
-                        "It usually finishes in the background. If not, install it from zip: "
-                        "Add-ons > Install from zip file > jgrice." % latest)
+    if canceled:
+        return
+    pack = installed_pack_version()
+    lines = []
+    if ADDON.getAddonInfo("id") in changed:
+        lines.append("Updated to v%s. If it asks to apply new settings, choose Apply." % pack)
+    if "plugin.video.pov" in changed:
+        lines.append("Updated POV to %s. The home screen reloads when you close Settings."
+                     % changed["plugin.video.pov"])
+    others = len(set(changed) - {ADDON.getAddonInfo("id"), "plugin.video.pov"})
+    if others:
+        lines.append("Updated %d other add-on%s." % (others, "" if others == 1 else "s"))
+    if latest is None:
+        lines.append("Couldn't reach the pack's repository. Check the internet connection and try again.")
+    elif _vtuple(pack) < _vtuple(latest):
+        lines.append("v%s is available but Kodi hasn't installed it yet. Try again in a few minutes, or "
+                     "install it from zip: Add-ons > Install from zip file > jgrice." % latest)
+    elif not lines:
+        lines.append("Check finished. You're up to date (v%s)." % pack)
+    dialog.ok(NAME, "\n".join(lines))
 
 
 def clear_caches():
