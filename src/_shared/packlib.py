@@ -17,7 +17,9 @@ import hashlib
 import json
 import os
 import secrets
+import socket
 import time
+import traceback
 
 import xbmc
 import xbmcaddon
@@ -39,6 +41,51 @@ def jsonrpc(method, **params):
 def load_config():
     with open(os.path.join(PATH, "settings.json"), encoding="utf-8") as f:
         return json.load(f)
+
+
+# ---------- files ----------
+
+def read_text(path):
+    """A file's text, or None if it is missing or unreadable. Line endings are kept."""
+    try:
+        with open(xbmcvfs.translatePath(path), encoding="utf-8", newline="") as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def write_text(path, text):
+    """Replace a file in one step: write a temporary copy, then swap it in. If the power is cut or
+    storage is full, the old file is still whole (a half-written POV file would break POV).
+    Creates the folder if needed. Returns True when the file was written."""
+    real = xbmcvfs.translatePath(path)
+    temp = real + ".jgp-tmp"
+    try:
+        os.makedirs(os.path.dirname(real), exist_ok=True)
+        with open(temp, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp, real)
+        return True
+    except OSError as e:
+        log("couldn't write %s (%s)" % (path, e))
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
+        return False
+
+
+def guarded(step, *args, **kwargs):
+    """Run one service step. If it fails, log it and carry on: the service is what installs updates,
+    so one bad step must never stop it (the fix could then never arrive). Returns None on failure."""
+    try:
+        return step(*args, **kwargs)
+    except Exception:
+        xbmc.log("[Justin's Pack] %s failed:\n%s" % (getattr(step, "__name__", step), traceback.format_exc()),
+                 xbmc.LOGERROR)
+        return None
 
 
 def total_ram_mb():
@@ -118,10 +165,7 @@ def write_keymap(cfg):
             xbmcvfs.delete(KEYMAP_PATH)
             xbmc.executebuiltin("Action(reloadkeymaps)")
         return
-    xbmcvfs.mkdirs("special://profile/keymaps/")
-    f = xbmcvfs.File(KEYMAP_PATH, "w")
-    f.write(content)
-    f.close()
+    write_text(KEYMAP_PATH, content)
     xbmc.executebuiltin("Action(reloadkeymaps)")
 
 
@@ -132,17 +176,12 @@ def ensure_pov_fast_mode():
     """POV's 'reuse language invoker' keeps it loaded between screens (much faster menus).
     POV ships with it on; this turns it back on if it was switched off. Takes effect after a restart.
     Returns True if it had to be changed."""
-    if not xbmcvfs.exists(POV_ADDON_XML):
-        return False
-    f = xbmcvfs.File(POV_ADDON_XML)
-    text = f.read()
-    f.close()
+    text = read_text(POV_ADDON_XML) or ""
     if "<reuselanguageinvoker>false</reuselanguageinvoker>" not in text:
         return False
-    f = xbmcvfs.File(POV_ADDON_XML, "w")
-    f.write(text.replace("<reuselanguageinvoker>false</reuselanguageinvoker>",
-                         "<reuselanguageinvoker>true</reuselanguageinvoker>"))
-    f.close()
+    if not write_text(POV_ADDON_XML, text.replace("<reuselanguageinvoker>false</reuselanguageinvoker>",
+                                                  "<reuselanguageinvoker>true</reuselanguageinvoker>")):
+        return False
     try:
         xbmcaddon.Addon("plugin.video.pov").setSetting("reuse_language_invoker", "true")
     except RuntimeError:
@@ -182,6 +221,21 @@ def strip_unreleased_patch(text):
     return "".join(l for l in text.splitlines(True) if UNRELEASED_TAG not in l)
 
 
+def patch_unreleased(text):
+    """POV's movies.py with the unreleased-movies filter added, or None if this POV version has
+    changed too much for it. The result is compiled first, so POV never gets a file it can't load.
+    tools/check_upstream.py runs this against the current POV."""
+    text = strip_unreleased_patch(text)
+    if text.count(UNRELEASED_ANCHOR) != 1:
+        return None
+    text = text.replace(UNRELEASED_ANCHOR, UNRELEASED_ANCHOR + UNRELEASED_LINE).rstrip("\n") + UNRELEASED_TAIL
+    try:
+        compile(text, "movies.py", "exec")
+    except (SyntaxError, ValueError):
+        return None
+    return text
+
+
 def ensure_pov_hides_unreleased():
     """POV has no setting to hide unreleased movies, so add a line to its movie lists:
     skip a movie whose TMDb status is Rumored / Planned / In Production / Post Production,
@@ -189,21 +243,15 @@ def ensure_pov_hides_unreleased():
     again at every Kodi start (takes effect at the next start, since POV stays loaded).
     If POV's code changed and the line it hooks into is gone, nothing is touched.
     Returns True if POV's file was changed."""
-    if not xbmcvfs.exists(POV_MOVIES_PY):
+    text = read_text(POV_MOVIES_PY)
+    if text is None or UNRELEASED_MARK in text:
         return False
-    f = xbmcvfs.File(POV_MOVIES_PY)
-    text = f.read()
-    f.close()
-    if UNRELEASED_MARK in text:
-        return False
-    text = strip_unreleased_patch(text)
-    if text.count(UNRELEASED_ANCHOR) != 1:
+    text = patch_unreleased(text)
+    if text is None:
         log("POV movie lists changed; can't hide unreleased movies with this POV version")
         return False
-    text = text.replace(UNRELEASED_ANCHOR, UNRELEASED_ANCHOR + UNRELEASED_LINE).rstrip("\n") + UNRELEASED_TAIL
-    f = xbmcvfs.File(POV_MOVIES_PY, "w")
-    f.write(text)
-    f.close()
+    if not write_text(POV_MOVIES_PY, text):
+        return False
     log("POV now hides unreleased movies in browse lists")
     return True
 
@@ -219,20 +267,16 @@ def ensure_skin_patches(cfg=None):
     changed = False
     for patch in (cfg or load_config()).get("skin_patches", []):
         path = SKIN_HOME + patch["file"]
-        if not xbmcvfs.exists(path):
+        text = read_text(path)
+        if text is None:
             continue
-        f = xbmcvfs.File(path)
-        text = f.read()
-        f.close()
         if text.count(patch["find"]) != 1:
             if patch["replace"] not in text:
                 log("skin patch for %s no longer matches this skin version" % patch["file"])
             continue
-        f = xbmcvfs.File(path, "w")
-        f.write(text.replace(patch["find"], patch["replace"]))
-        f.close()
-        log("patched skin file %s" % patch["file"])
-        changed = True
+        if write_text(path, text.replace(patch["find"], patch["replace"])):
+            log("patched skin file %s" % patch["file"])
+            changed = True
     return changed
 
 
@@ -248,37 +292,34 @@ def write_advancedsettings(cfg):
         return False
     content = ADVANCED_MARK + "\n" + content
     if xbmcvfs.exists(path):
-        f = xbmcvfs.File(path)
-        current = f.read()
-        f.close()
+        current = read_text(path)
+        if current is None:  # there, but unreadable: not ours to replace
+            return False
         pack_written = ADVANCED_MARK in current or "<imageres>540</imageres>" in current  # 1.x files had no marker
         if current.replace(ADVANCED_MARK + "\n", "") == cfg["advancedsettings"] or not pack_written:
             return False
-    f = xbmcvfs.File(path, "w")
-    f.write(content)
-    f.close()
-    return True
+    return write_text(path, content)
 
 
 def install_home_layout():
     """Copy the POV home layout into Skin Shortcuts and force it to rebuild menus."""
     src = os.path.join(PATH, "home")
-    xbmcvfs.mkdirs(SHORTCUTS_DATA)
     pack_id = ADDON.getAddonInfo("id")
-    # Drop menu/row files from earlier pack versions so removed rows don't linger.
-    _, existing = xbmcvfs.listdir(SHORTCUTS_DATA)
-    for name in existing:
-        if name.startswith(SKIN + "-") and name.endswith(".DATA.xml"):
-            xbmcvfs.delete(SHORTCUTS_DATA + name)
-    for name in os.listdir(src):
+    names = os.listdir(src)
+    written = True
+    for name in names:
         with open(os.path.join(src, name), encoding="utf-8") as f:
             text = f.read().replace("{PACK_ID}", pack_id)  # the home item that opens this pack's menu
-        out = xbmcvfs.File(SHORTCUTS_DATA + name, "w")
-        out.write(text)
-        out.close()
+        written = write_text(SHORTCUTS_DATA + name, text) and written
+    # Then drop menu/row files from earlier pack versions so removed rows don't linger.
+    _, existing = xbmcvfs.listdir(SHORTCUTS_DATA)
+    for name in existing:
+        if name.startswith(SKIN + "-") and name.endswith(".DATA.xml") and name not in names:
+            xbmcvfs.delete(SHORTCUTS_DATA + name)
     # Deleting the hash makes Skin Shortcuts rebuild the menus on next home screen load.
     xbmcvfs.delete(SHORTCUTS_DATA + SKIN + ".hash")
-    write_marker(HOME_MARKER, home_layout_hash())
+    if written:
+        write_text(HOME_MARKER, home_layout_hash())
 
 
 HOME_MARKER = "special://profile/addon_data/%s/home_layout" % ADDON.getAddonInfo("id")
@@ -296,12 +337,7 @@ def home_layout_hash():
 
 def home_layout_changed():
     """True if this device's home screen came from an older layout (new or changed rows)."""
-    current = ""
-    if xbmcvfs.exists(HOME_MARKER):
-        f = xbmcvfs.File(HOME_MARKER)
-        current = f.read().strip()
-        f.close()
-    return current != home_layout_hash()
+    return (read_text(HOME_MARKER) or "").strip() != home_layout_hash()
 
 
 def reload_home():
@@ -321,16 +357,16 @@ VIEWTYPES_FILE = "special://profile/addon_data/script.skinvariables/%s-viewtypes
 
 
 def read_viewtypes():
-    """Skin Variables' saved views for Arctic Horizon 2, or None until the skin has made the file."""
-    if not xbmcvfs.exists(VIEWTYPES_FILE):
+    """Skin Variables' saved views for Arctic Horizon 2, or None until the skin has made the file.
+    A damaged file counts as empty, so it gets rewritten."""
+    text = read_text(VIEWTYPES_FILE)
+    if text is None:
         return None
     try:
-        f = xbmcvfs.File(VIEWTYPES_FILE)
-        data = json.loads(f.read() or "{}")
-        f.close()
-        return data
-    except Exception:
-        return None
+        data = json.loads(text or "{}")
+    except ValueError:
+        data = {}
+    return data if isinstance(data, dict) else {}
 
 
 def set_pov_folder_view():
@@ -340,12 +376,14 @@ def set_pov_folder_view():
     data = read_viewtypes()
     if data is None:
         return False
-    if data.get("plugin.video.pov", {}).get("none") == POV_FOLDER_VIEW:
+    views = data.get("plugin.video.pov")
+    if not isinstance(views, dict):
+        views = data["plugin.video.pov"] = {}
+    if views.get("none") == POV_FOLDER_VIEW:
         return True
-    data.setdefault("plugin.video.pov", {})["none"] = POV_FOLDER_VIEW
-    f = xbmcvfs.File(VIEWTYPES_FILE, "w")
-    f.write(json.dumps(data))
-    f.close()
+    views["none"] = POV_FOLDER_VIEW
+    if not write_text(VIEWTYPES_FILE, json.dumps(data)):
+        return False
     xbmc.executebuiltin("RunScript(script.skinvariables,action=buildviews,force=True)")
     return True
 
@@ -356,22 +394,14 @@ SKIN_MARKER = "special://profile/addon_data/%s/skin_applied" % ADDON.getAddonInf
 def apply_skin_profile(cfg):
     """The pack's "skin" section (Fire Stick: lighter backgrounds). Applied once per pack
     version, so changes made by hand in the skin settings stick until the next update."""
-    done = ""
-    if xbmcvfs.exists(SKIN_MARKER):
-        f = xbmcvfs.File(SKIN_MARKER)
-        done = f.read().strip()
-        f.close()
-    if done == VERSION:
+    if (read_text(SKIN_MARKER) or "").strip() == VERSION:
         return
     skin = cfg.get("skin", {})
     for name, value in skin.get("strings", {}).items():
         xbmc.executebuiltin("Skin.SetString(%s,%s)" % (name, value))
     for name, on in skin.get("bools", {}).items():
         xbmc.executebuiltin("Skin.SetBool(%s)" % name if on else "Skin.Reset(%s)" % name)
-    xbmcvfs.mkdirs("special://profile/addon_data/%s/" % ADDON.getAddonInfo("id"))
-    f = xbmcvfs.File(SKIN_MARKER, "w")
-    f.write(VERSION)
-    f.close()
+    write_text(SKIN_MARKER, VERSION)
 
 
 def apply_skin_settings():
@@ -392,6 +422,15 @@ BUSY = ("System.HasActiveModalDialog | Window.IsActive(busydialog) | Window.IsAc
 
 def missing_addons():
     return [a for a in REQUIRED_ADDONS if not xbmc.getCondVisibility("System.HasAddon(%s)" % a)]
+
+
+def enable_required_addons():
+    """Turn on required add-ons that are installed but switched off (System.HasAddon counts those as there)."""
+    for addon_id in REQUIRED_ADDONS:
+        if (xbmc.getCondVisibility("System.HasAddon(%s)" % addon_id)
+                and not xbmc.getCondVisibility("System.AddonIsEnabled(%s)" % addon_id)):
+            jsonrpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=True)
+            log("turned %s back on" % addon_id)
 
 
 def wait_until(condition, seconds_quiet=3, timeout=600):
@@ -441,15 +480,17 @@ def set_up_device(confirm=True):
                         "Applies the settings, installs the POV home screen "
                         "and switches to Arctic Horizon 2. Replaces any custom home menu."):
         return False
-    progress = xbmcgui.DialogProgressBG()
-    progress.create(NAME, "Setting up: checking add-ons...")
-    if missing_addons() and not wait_for_addons(timeout=300):
-        progress.close()
+    # No progress bar of our own yet: wait_for_addons() waits until no progress bar is showing.
+    if missing_addons():
+        dialog.notification(NAME, "Waiting for Kodi to finish installing add-ons...", xbmcgui.NOTIFICATION_INFO, 8000)
+    if missing_addons() and not wait_for_addons(timeout=300) and missing_addons():
         dialog.ok(NAME, "Some add-ons are still missing: %s.\n"
                         "Let Kodi finish installing (or install Justin's Pack again), then run "
                         "Settings > Set up this device." % ", ".join(missing_addons()))
         return False
-    progress.update(25, NAME, "Setting up: applying settings...")
+    enable_required_addons()
+    progress = xbmcgui.DialogProgressBG()
+    progress.create(NAME, "Setting up: applying settings...")
     failed = apply_settings(cfg)
     needs_restart = write_advancedsettings(cfg)
     progress.update(45, NAME, "Setting up: installing the home screen...")
@@ -468,18 +509,11 @@ def set_up_device(confirm=True):
     if failed:
         dialog.ok(NAME, "Setup finished, but these settings could not be set:\n" + ", ".join(failed))
     if needs_restart:
-        write_marker(RESTART_MARKER, "1")
+        write_text(RESTART_MARKER, "1")
     return True
 
 
 RESTART_MARKER = "special://profile/addon_data/%s/restart_needed" % ADDON.getAddonInfo("id")
-
-
-def write_marker(path, text):
-    xbmcvfs.mkdirs("special://profile/addon_data/%s/" % ADDON.getAddonInfo("id"))
-    f = xbmcvfs.File(path, "w")
-    f.write(text)
-    f.close()
 
 
 def finish_with_restart_notice():
@@ -592,19 +626,12 @@ VERSION = ADDON.getAddonInfo("version")
 
 def mark_setup_done():
     """Record which pack version's settings this device has."""
-    xbmcvfs.mkdirs("special://profile/addon_data/%s/" % ADDON.getAddonInfo("id"))
-    f = xbmcvfs.File(FIRST_RUN_MARKER, "w")
-    f.write(VERSION)
-    f.close()
+    write_text(FIRST_RUN_MARKER, VERSION)
 
 
 def applied_version():
-    if not xbmcvfs.exists(FIRST_RUN_MARKER):
-        return None
-    f = xbmcvfs.File(FIRST_RUN_MARKER)
-    v = f.read().strip()
-    f.close()
-    return v
+    text = read_text(FIRST_RUN_MARKER)
+    return None if text is None else text.strip()
 
 
 def setup_done():
@@ -621,7 +648,6 @@ def _vtuple(v):
 def latest_pack_version():
     """The pack version the repo is serving right now, or None if it can't be reached."""
     import re
-    import time
     from urllib.request import urlopen
     try:  # the query string skips GitHub's 5-minute CDN cache
         with urlopen("%s?t=%d" % (REPO_ADDONS_XML, time.time()), timeout=15) as r:
@@ -653,11 +679,34 @@ LOADED_WITH = "jgrice.pack.loaded_with"
 PATCHED = "jgrice.pack.patched"
 
 
+# When the service last ran an update check that reached the internet.
+UPDATE_STAMP = "special://profile/addon_data/%s/updates_last" % ADDON.getAddonInfo("id")
+
+
 def no_updates_at_startup():
     """Switch Kodi from installing updates by itself to notifying. Also puts the setting back if Kodi
     closed during install_updates(). "Never check" (picked by hand) is left alone."""
     if get_kodi_setting(UPDATE_MODE) == INSTALL_UPDATES:
         jsonrpc("Settings.SetSettingValue", setting=UPDATE_MODE, value=NOTIFY_ONLY)
+
+
+def online(timeout=4):
+    """True if the internet is reachable (TMDb, which every home row needs)."""
+    try:
+        socket.create_connection(("api.themoviedb.org", 443), timeout).close()
+        return True
+    except OSError:
+        return False
+
+
+def refresh_rows():
+    """Have the home rows load again, without reloading the skin (POV's own widget refresh does this).
+    Only on the home screen, with nothing playing and no dialog up. Returns True if it did."""
+    if (not xbmc.getCondVisibility("Window.IsActive(home)") or xbmc.getCondVisibility(BUSY)
+            or xbmc.getCondVisibility("Player.HasMedia")):
+        return False
+    xbmc.executebuiltin("UpdateLibrary(video,special://skin/foo)")
+    return True
 
 
 def addon_versions():
@@ -701,8 +750,8 @@ def updates_wanted():
 
 def pov_and_skin():
     """The installed POV and skin versions as text, or "" while one is being replaced or missing."""
-    versions = addon_versions()
-    pair = [versions.get("plugin.video.pov"), versions.get(SKIN)]
+    # The service asks every few seconds, so use the info label (JSON-RPC would list every add-on).
+    pair = [xbmc.getInfoLabel("System.AddonVersion(%s)" % a) for a in ("plugin.video.pov", SKIN)]
     return " / ".join(pair) if all(pair) else ""
 
 
@@ -754,6 +803,7 @@ def check_for_updates():
     if canceled:
         return
     pack = installed_pack_version()
+    stuck = False
     lines = []
     if ADDON.getAddonInfo("id") in changed:
         lines.append("Updated to v%s. If it asks to apply new settings, choose Apply." % pack)
@@ -766,11 +816,36 @@ def check_for_updates():
     if latest is None:
         lines.append("Couldn't reach the pack's repository. Check the internet connection and try again.")
     elif _vtuple(pack) < _vtuple(latest):
-        lines.append("v%s is available but Kodi hasn't installed it yet. Try again in a few minutes, or "
-                     "install it from zip: Add-ons > Install from zip file > jgrice." % latest)
+        stuck = True
+        lines.append("v%s is out but Kodi didn't install it. If it only just came out, try again in 10 minutes. "
+                     "If this pack was installed from a zip file, Kodi never updates it: install it once from "
+                     "Justin's Kodi Repo." % latest)
     elif not lines:
         lines.append("Check finished. You're up to date (v%s)." % pack)
-    dialog.ok(NAME, "\n".join(lines))
+    if not stuck:
+        dialog.ok(NAME, "\n".join(lines))
+    elif dialog.yesno(NAME, "\n".join(lines), nolabel="Later", yeslabel="Open repo"):
+        xbmc.executebuiltin("ActivateWindow(AddonBrowser,addons://repository.jgrice/,return)")
+
+
+STUCK_MARKER = "special://profile/addon_data/%s/stuck_notice" % ADDON.getAddonInfo("id")
+
+
+def warn_if_stuck(latest):
+    """After an update run: if Kodi didn't install the newest pack two runs in a row, say so, once per
+    version. (One miss is normal: GitHub can serve Kodi a list a few minutes old.) Without this a
+    device that can't update itself would fall behind without anyone knowing."""
+    if _vtuple(installed_pack_version()) >= _vtuple(latest):
+        return
+    seen = read_text(STUCK_MARKER)
+    if seen != latest:
+        if seen != latest + " told":
+            write_text(STUCK_MARKER, latest)
+        return
+    log("v%s is out but Kodi didn't install it (was this pack installed from a zip file?)" % latest)
+    xbmcgui.Dialog().notification(NAME, "Update didn't install. Open Settings > Check for updates",
+                                  xbmcgui.NOTIFICATION_WARNING, 10000)
+    write_text(STUCK_MARKER, latest + " told")
 
 
 def clear_caches():
@@ -834,6 +909,13 @@ def addon_version(addon_id):
         return "not installed"
 
 
+def last_update_check():
+    try:
+        return time.strftime("%Y-%m-%d %H:%M", time.localtime(float(read_text(UPDATE_STAMP))))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return "not yet"
+
+
 def device_info():
     cfg = load_config()
     free = free_space_mb()
@@ -849,6 +931,7 @@ def device_info():
         "",
         "[B]Kodi[/B]: %s" % xbmc.getInfoLabel("System.BuildVersion"),
         "[B]%s[/B]: %s" % (NAME, VERSION),
+        "[B]Last update check[/B]: %s" % last_update_check(),
         "[B]POV[/B]: %s" % addon_version("plugin.video.pov"),
         "[B]Arctic Horizon 2[/B]: %s" % addon_version(SKIN),
         "",

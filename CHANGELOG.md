@@ -2,6 +2,18 @@
 
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
+## Pack 2.1.0 (2026-12-31)
+Reliability audit. Nothing looks different.
+- One failing step can no longer stop the pack's background service, which is what installs updates. If a pack version can't start at all, it hands updates back to Kodi so the fixed version still arrives.
+- An update check with no internet is retried half an hour later instead of the next day. A wrong device clock can't block updates any more.
+- If Kodi doesn't install a new pack version two days in a row, the device says so. **Check for updates** then explains the usual cause (the pack was installed from a zip file, which Kodi never updates) and opens the repo to fix it.
+- If Kodi starts before the internet is up, the home rows load again once it is, instead of staying empty.
+- Files are replaced in one step, so a power cut or full storage can't leave POV, the skin or the home screen with half a file.
+- Set up this device: no longer waits 5 minutes for itself when add-ons are still installing, and turns POV or the skin back on if they were disabled.
+- The web server password check now also runs at every Kodi start.
+- Device info shows the last update check.
+- Repo: tests for the pack code; the watchdog runs daily, also checks the pack's POV and skin edits, icons, dependency versions and the published files, closes its own issue, and keeps GitHub from switching it off after 60 quiet days.
+
 ## Pack 2.0.1 (2026-12-28)
 - POV updates no longer break the home screen. Kodi installed them at startup, while the home rows were loading from POV, so the rows failed and stayed empty.
 - Updates to POV, the skin, the pack and other add-ons now install once a day while Kodi is idle, or from **Settings > Check for updates**. Kodi only shows a notice.
