@@ -85,7 +85,7 @@ To release a change:
 2. Bump `version=` in each changed pack's `addon.xml`.
 3. Add an entry to [CHANGELOG.md](CHANGELOG.md).
 4. Run `python -m unittest discover tests`, `python tools/check_upstream.py` and `python build.py`.
-5. Commit to a branch, open a pull request, and merge when its check passes. `main` is live: devices install from it, so it is protected and only takes commits whose check passed.
+5. Commit to a branch, open a pull request, and merge when its check passes. `main` is live: devices install from it.
 
 A GitHub Action (`.github/workflows/watchdog.yml`) runs on every pull request, every push to `main` and every day. It fails if:
 - a pack test fails, or `docs/` doesn't match `src/`
