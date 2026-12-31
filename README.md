@@ -39,7 +39,9 @@ The **Settings** item on the home bar opens the Settings menu (the same items ar
 - **Phone remote**: turns on Kodi's web server for the Kore or Yatse phone apps, always with a password generated on the device, and shows the address and password to enter. If the web server is ever on without a password, the pack adds one.
 - **Sound output**: TV speakers (Kodi decodes everything, the default) or soundbar/receiver (Dolby Digital and DD+/Atmos passed through over HDMI).
 
-**Updates:** the pack installs updates for itself, POV, the skin and every other add-on once a day, after Kodi has sat idle for 3 minutes. Kodi itself only shows a notice: when it installed updates at startup, POV was replaced while the home rows were loading, which left them empty. After a POV or skin update the home screen reloads once. To update now, use **Settings > Check for updates**. After an update, the pack asks once whether to apply its new settings. Your home screen is left as is, unless that update changed the home rows: then applying also resets the home menu to the pack layout. If a check finds no internet, it tries again half an hour later. If the pack's own code can't start, it hands updates back to Kodi so a fixed version still arrives.
+**Updates:** the pack installs updates for itself, POV, the skin and every other add-on once a day, after Kodi has sat idle for 3 minutes. Kodi itself only shows a notice: when it installed updates at startup, POV was replaced while the home rows were loading, which left them empty. After a POV or skin update the home screen reloads once. To update now, use **Settings > Check for updates**. After a pack update, its new settings apply by themselves, which overwrites Kodi and POV settings the pack also sets. New home rows arrive the same way, but if you changed the home menu by hand, the pack asks which to keep. If a check finds no internet, it tries again half an hour later. If the pack's own code can't start, it hands updates back to Kodi so a fixed version still arrives.
+
+**Repair:** if POV or the skin goes missing or gets turned off, or Kodi falls back to another skin, the pack offers to put the home screen back at the next start. Choose **Not now** if you did it on purpose; it won't ask again about that.
 
 Pack zips are also on the `jgrice` source, but only as a last resort: Kodi never updates a pack that was installed with **Install from zip file**. Install it from **Justin's Kodi Repo** afterwards and it updates again. A device where new versions don't install says so.
 
@@ -83,7 +85,7 @@ To release a change:
 2. Bump `version=` in each changed pack's `addon.xml`.
 3. Add an entry to [CHANGELOG.md](CHANGELOG.md).
 4. Run `python -m unittest discover tests`, `python tools/check_upstream.py` and `python build.py`.
-5. Commit to a branch, open a pull request, and merge when its check passes. `main` is live: devices install from it.
+5. Commit to a branch, open a pull request, and merge when its check passes. `main` is live: devices install from it, so it is protected and only takes commits whose check passed.
 
 A GitHub Action (`.github/workflows/watchdog.yml`) runs on every pull request, every push to `main` and every day. It fails if:
 - a pack test fails, or `docs/` doesn't match `src/`

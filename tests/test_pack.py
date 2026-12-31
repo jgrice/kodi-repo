@@ -208,6 +208,100 @@ class Setup(PackTest):
         self.assertFalse([d for d in self.kodi.dialogs if "could not be set" in str(d)])
 
 
+class AfterUpdate(PackTest):
+    def setUp(self):
+        super().setUp()
+        self.packlib.install_home_layout()
+        self.packlib.write_text(self.packlib.FIRST_RUN_MARKER, "1.0")
+        for name in ("switch_to_skin", "wait_for_skin"):
+            p = mock.patch.object(self.packlib, name, return_value=True)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def questions(self):
+        return [d for d in self.kodi.dialogs if d[0] != "notification"]
+
+    def test_applies_without_asking(self):
+        self.packlib.apply_updated_settings()
+        self.assertEqual(self.questions(), [])
+        self.assertEqual(self.kodi.settings["filecache.readfactor"], 600)
+        self.assertEqual(self.packlib.applied_version(), self.packlib.VERSION)
+
+    def test_never_check_stays(self):
+        self.kodi.settings["general.addonupdates"] = 2
+        self.packlib.apply_updated_settings()
+        self.assertEqual(self.kodi.settings["general.addonupdates"], 2)
+
+    def test_new_rows_replace_an_untouched_menu_silently(self):
+        self.packlib.write_text(self.packlib.HOME_MARKER, "older layout")
+        self.packlib.apply_updated_settings()
+        self.assertEqual(self.questions(), [])
+        self.assertFalse(self.packlib.home_layout_changed())
+
+    def test_new_rows_ask_before_replacing_an_edited_menu(self):
+        self.packlib.write_text(self.packlib.HOME_MARKER, "older layout")
+        menu = self.packlib.SHORTCUTS_DATA + "skin.arctic.horizon.2-mainmenu.DATA.xml"
+        self.packlib.write_text(menu, "mine")
+        self.packlib.apply_updated_settings()  # answers "Keep mine"
+        self.assertEqual(len(self.questions()), 1)
+        self.assertEqual(self.packlib.read_text(menu), "mine")
+
+    def test_fingerprint_is_added_only_to_an_untouched_menu(self):
+        os.remove(self.kodi.translate(self.packlib.HOME_FILES_MARKER))
+        menu = self.packlib.SHORTCUTS_DATA + "skin.arctic.horizon.2-mainmenu.DATA.xml"
+        original = self.packlib.read_text(menu)
+        self.packlib.write_text(menu, "mine")
+        self.packlib.note_home_files()
+        self.assertTrue(self.packlib.home_edited())
+        self.packlib.write_text(menu, original)
+        self.packlib.note_home_files()
+        self.assertFalse(self.packlib.home_edited())
+
+
+class Repair(PackTest):
+    def setUp(self):
+        super().setUp()
+        self.kodi.waits_left = 10000
+
+        def rpc_skin(text, rpc=self.kodi.rpc):
+            answer = rpc(text)
+            self.kodi.skin = self.kodi.settings.get("lookandfeel.skin", self.kodi.skin)
+            return answer
+        sys.modules["xbmc"].executeJSONRPC = rpc_skin
+        self.monitor = sys.modules["xbmc"].Monitor()
+
+    def test_healthy_device_is_left_alone(self):
+        self.packlib.offer_repair(self.monitor)
+        self.assertEqual(self.kodi.dialogs, [])
+
+    def test_puts_the_skin_and_pov_back(self):
+        self.kodi.skin = "skin.estuary"
+        self.kodi.disabled.add("plugin.video.pov")
+        self.kodi.answers = [True]
+        self.packlib.offer_repair(self.monitor)
+        self.assertEqual(self.packlib.home_problem(), "")
+        self.assertEqual(len(self.kodi.dialogs), 1)
+
+    def test_installs_a_missing_addon(self):
+        del self.kodi.versions["plugin.video.pov"]
+        self.kodi.on_builtin = lambda t: t == "InstallAddon(plugin.video.pov)" and self.kodi.versions.update(
+            {"plugin.video.pov": "1.1"})
+        self.kodi.answers = [True]
+        self.packlib.offer_repair(self.monitor)
+        self.assertEqual(self.packlib.home_problem(), "")
+
+    def test_declined_is_asked_once_until_fixed(self):
+        self.kodi.skin = "skin.estuary"
+        self.packlib.offer_repair(self.monitor)
+        self.packlib.offer_repair(self.monitor)
+        self.assertEqual(len(self.kodi.dialogs), 1)
+        self.kodi.skin = "skin.arctic.horizon.2"
+        self.packlib.offer_repair(self.monitor)
+        self.kodi.skin = "skin.estuary"
+        self.packlib.offer_repair(self.monitor)
+        self.assertEqual(len(self.kodi.dialogs), 2)
+
+
 class Service(PackTest):
     def run_file(self, name):
         exec(compile((self.kodi.path / name).read_text(), name, "exec"), {"__name__": "__main__"})

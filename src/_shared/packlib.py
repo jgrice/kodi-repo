@@ -320,9 +320,43 @@ def install_home_layout():
     xbmcvfs.delete(SHORTCUTS_DATA + SKIN + ".hash")
     if written:
         write_text(HOME_MARKER, home_layout_hash())
+        write_text(HOME_FILES_MARKER, home_files_hash())
 
 
 HOME_MARKER = "special://profile/addon_data/%s/home_layout" % ADDON.getAddonInfo("id")
+
+
+# Fingerprint of the home menu files on the device as the pack wrote them.
+HOME_FILES_MARKER = "special://profile/addon_data/%s/home_files" % ADDON.getAddonInfo("id")
+
+
+def home_files_hash():
+    """Fingerprint of the home menu files on this device now."""
+    _, names = xbmcvfs.listdir(SHORTCUTS_DATA)
+    h = hashlib.sha1()
+    for name in sorted(names):
+        if name.startswith(SKIN) and name.endswith((".DATA.xml", ".properties")):
+            h.update((name + "\0" + (read_text(SHORTCUTS_DATA + name) or "")).encode("utf-8"))
+    return h.hexdigest()
+
+
+def home_edited():
+    """True if the home menu was changed by hand since the pack wrote it, or if that isn't known
+    (set up before pack 2.1.0)."""
+    return read_text(HOME_FILES_MARKER) != home_files_hash()
+
+
+def note_home_files():
+    """Devices set up before 2.1.0 have no fingerprint. Record one if their files are still exactly
+    this version's, so later updates know nobody changed them."""
+    if read_text(HOME_FILES_MARKER) is not None or home_layout_changed():
+        return
+    src = os.path.join(PATH, "home")
+    for name in os.listdir(src):
+        with open(os.path.join(src, name), encoding="utf-8") as f:
+            if read_text(SHORTCUTS_DATA + name) != f.read().replace("{PACK_ID}", ADDON.getAddonInfo("id")):
+                return
+    write_text(HOME_FILES_MARKER, home_files_hash())
 
 
 def home_layout_hash():
@@ -806,7 +840,7 @@ def check_for_updates():
     stuck = False
     lines = []
     if ADDON.getAddonInfo("id") in changed:
-        lines.append("Updated to v%s. If it asks to apply new settings, choose Apply." % pack)
+        lines.append("Updated to v%s." % pack)
     if "plugin.video.pov" in changed:
         lines.append("Updated POV to %s. The home screen reloads when you close Settings."
                      % changed["plugin.video.pov"])
@@ -1106,25 +1140,83 @@ def menu_first_run():
     set_up_and_sign_in(confirm=False)
 
 
-def offer_updated_settings():
-    """After a pack update: offer to apply the new version's settings, and its home screen
-    when the update changed the home rows (that replaces any home menu edits made by hand)."""
+def apply_updated_settings():
+    """After a pack update: apply the new version's settings, and its home screen when the update
+    changed the home rows. Nothing to answer, unless that would replace home menu edits made by hand."""
     if applied_version() == VERSION:
         return
+    cfg = load_config()
+    if get_kodi_setting(UPDATE_MODE) == NEVER_CHECK:  # picked by hand; the pack never turns it back on
+        cfg["settings"].pop(UPDATE_MODE, None)
+    failed = apply_settings(cfg)
+    needs_restart = write_advancedsettings(cfg)
+    if failed:
+        log("settings that could not be set: %s" % ", ".join(failed))
     new_home = home_layout_changed() and xbmc.getSkinDir() == SKIN
-    msg = f"{NAME} was updated to {VERSION}.\nApply its latest recommended settings?"
+    if new_home and home_edited():
+        new_home = xbmcgui.Dialog().yesno(
+            NAME, f"{NAME} {VERSION} has new home screen rows.\nUse them? This replaces the changes "
+                  "made to this device's home menu.", nolabel="Keep mine", yeslabel="Use new")
     if new_home:
-        msg += " This update has new home screen rows; your home menu is reset to the pack layout."
+        install_home_layout()
+        reload_home()
+    mark_setup_done()
+    xbmcgui.Dialog().notification(
+        NAME, "Updated to %s.%s" % (VERSION, " Restart Kodi once to finish." if needs_restart else ""),
+        xbmcgui.NOTIFICATION_INFO, 8000)
+
+
+# ---------- startup repair ----------
+REPAIR_MARKER = "special://profile/addon_data/%s/repair_declined" % ADDON.getAddonInfo("id")
+
+
+def home_problem():
+    """Why the pack's home screen can't be showing on a device that was set up, or "" if all is well."""
+    missing = missing_addons()
+    if missing:
+        return "missing: " + ", ".join(missing)
+    off = [a for a in REQUIRED_ADDONS if not xbmc.getCondVisibility("System.AddonIsEnabled(%s)" % a)]
+    if off:
+        return "turned off: " + ", ".join(off)
+    if xbmc.getSkinDir() != SKIN:
+        return "Kodi is using another skin"
+    return ""
+
+
+def offer_repair(monitor):
+    """At startup: if POV or the skin is gone or off, or Kodi fell back to another skin, offer to put
+    it back. "Not now" is remembered until something else is wrong, so a skin picked on purpose stays."""
+    if home_problem():
+        monitor.waitForAbort(10)  # an add-on being updated is missing for a moment
+    problem = home_problem()
+    if not problem:
+        if xbmcvfs.exists(REPAIR_MARKER):
+            xbmcvfs.delete(REPAIR_MARKER)
+        return
+    if monitor.abortRequested() or read_text(REPAIR_MARKER) == problem:
+        return
+    log("home screen problem: %s" % problem)
+    if xbmcgui.Dialog().yesno(NAME, "The pack's home screen isn't working (%s).\nPut it back?" % problem,
+                              nolabel="Not now", yeslabel="Repair"):
+        repair_home()
     else:
-        msg += " Your home screen is left as is."
-    if xbmcgui.Dialog().yesno(NAME, msg, nolabel="Not now", yeslabel="Apply"):
-        failed = apply_settings(load_config())
-        needs_restart = write_advancedsettings(load_config())
-        if new_home:
+        write_text(REPAIR_MARKER, problem)
+
+
+def repair_home():
+    """Turn on, install and switch to whatever the home screen needs. Returns True if it is back."""
+    enable_required_addons()
+    for addon_id in missing_addons():
+        run_and_wait("InstallAddon(%s)" % addon_id)  # Kodi asks to confirm
+    if missing_addons():
+        wait_for_addons(timeout=300)
+    if not missing_addons():
+        if home_layout_changed() and not home_edited():
             install_home_layout()
-            reload_home()
-        if failed:
-            xbmcgui.Dialog().ok(NAME, "These settings could not be set:\n" + ", ".join(failed))
-        if needs_restart:
-            xbmcgui.Dialog().ok(NAME, "Restart Kodi once to finish applying the update.")
-    mark_setup_done()  # ask once per version either way
+        if switch_to_skin() and wait_for_skin():
+            apply_skin_settings()
+    problem = home_problem()
+    if problem:
+        xbmcgui.Dialog().ok(NAME, "The home screen still isn't right (%s).\nCheck the internet connection, then open "
+                                  "Add-ons > Program add-ons > %s > Set up this device." % (problem, NAME))
+    return not problem

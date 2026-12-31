@@ -3,7 +3,8 @@
 Kodi starts this right after the pack is installed or updated, and at every login.
 - Device not set up yet: once Kodi is idle, offer setup.
 - Set up: re-apply the POV unreleased-movies filter and the profile's skin patches (updates remove them).
-- Pack updated since setup: offer to apply the new version's settings, and its home rows if they changed.
+- Pack updated since setup: apply the new version's settings, and its home rows if they changed.
+- POV or the skin is gone or off, or Kodi fell back to another skin: offer to put it back.
 - Arctic Horizon 2 active: apply the pack's skin options (hide the skin's own search icon).
 - Then keeps running (prewarm.py): reloads the home screen after a POV update, and while Kodi is
   idle installs add-on updates and pre-loads home screen widget artwork.
@@ -43,8 +44,11 @@ def start_up(packlib, monitor):
     guarded(packlib.ensure_pov_hides_unreleased)
     # Skin updates replace its files too: put the skin patches back (reloaded below to use them).
     skin_patched = guarded(packlib.ensure_skin_patches)
+    guarded(packlib.note_home_files)
     if packlib.applied_version() != packlib.VERSION and wait_until_idle(monitor):
-        guarded(packlib.offer_updated_settings)
+        guarded(packlib.apply_updated_settings)
+    if wait_until_idle(monitor):
+        guarded(packlib.offer_repair, monitor)
     if skin_patched and xbmc.getSkinDir() == packlib.SKIN and wait_until_idle(monitor):
         xbmc.executebuiltin("ReloadSkin()")
 

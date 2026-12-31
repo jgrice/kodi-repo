@@ -3,7 +3,9 @@
 Pack versions apply to both packs (Fire Stick and PC) unless marked. Newest first.
 
 ## Pack 2.1.0 (2026-12-31)
-Reliability audit. Nothing looks different.
+Reliability audit.
+- Pack updates apply their settings, and new home rows, without asking. The only question left: if you changed the home menu by hand and an update has new rows, it asks which to keep. "Never check for updates" is left alone.
+- If POV or the skin goes missing or gets turned off, or Kodi falls back to another skin, the pack offers one **Repair** button at startup. Not now is remembered.
 - One failing step can no longer stop the pack's background service, which is what installs updates. If a pack version can't start at all, it hands updates back to Kodi so the fixed version still arrives.
 - An update check with no internet is retried half an hour later instead of the next day. A wrong device clock can't block updates any more.
 - If Kodi doesn't install a new pack version two days in a row, the device says so. **Check for updates** then explains the usual cause (the pack was installed from a zip file, which Kodi never updates) and opens the repo to fix it.
