@@ -3,7 +3,16 @@ RunScript(<pack id>,<action>) runs one action directly: the Settings tab's Brows
 actions in packlib.SETTINGS, and the home bar's Search item uses "search"."""
 import sys
 
-import packlib
+import failsafe
+
+try:
+    import packlib
+except Exception:
+    import xbmcgui
+    failsafe.let_kodi_update()
+    xbmcgui.Dialog().ok("Justin's Pack", "This version of the pack can't start. Kodi is checking for a fixed "
+                                         "version now.\nTry again in a few minutes.")
+    raise SystemExit
 
 ACTIONS = {action: func for _, action, func, _ in packlib.SETTINGS}
 ACTIONS["search"] = packlib.search

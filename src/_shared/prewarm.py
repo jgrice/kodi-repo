@@ -33,7 +33,8 @@ PRUNE_DAYS = 30             # remove artwork not shown for this long
 PRUNE_EVERY_DAYS = 7
 STAMP = "special://profile/addon_data/%s/prewarm_last" % packlib.ADDON.getAddonInfo("id")
 UPDATE_EVERY_HOURS = 24
-UPDATE_STAMP = "special://profile/addon_data/%s/updates_last" % packlib.ADDON.getAddonInfo("id")
+RETRY_SECONDS = 1800        # no internet when an update check was due: try again after this long
+OFFLINE_CHECKS = 30         # Kodi started without internet: how many times to look for it (every 10 s or so)
 PRUNE_STAMP = "special://profile/addon_data/%s/prune_last" % packlib.ADDON.getAddonInfo("id")
 WIDGET_PATH = re.compile(r'plugin://plugin\.video\.pov/[^"\'<\]]+')
 
@@ -50,9 +51,7 @@ def widget_paths():
     for name in sorted(files):
         if not name.startswith(packlib.SKIN) or not (name.endswith("-1.DATA.xml") or name.endswith(".properties")):
             continue
-        f = xbmcvfs.File(root + name)
-        text = html.unescape(f.read())
-        f.close()
+        text = html.unescape(packlib.read_text(root + name) or "")
         for path in WIDGET_PATH.findall(text):
             if path not in paths:
                 paths.append(path)
@@ -64,19 +63,17 @@ def is_idle():
 
 
 def last_run(stamp=STAMP):
+    """When something last ran, 0 if never. A time in the future (the clock was wrong when it was
+    saved) counts as never; otherwise updates would stop until that date."""
     try:
-        f = xbmcvfs.File(stamp)
-        value = float(f.read() or 0)
-        f.close()
-        return value
-    except Exception:
+        value = float(packlib.read_text(stamp) or 0)
+    except ValueError:
         return 0.0
+    return value if value <= time.time() else 0.0
 
 
 def mark_run(stamp=STAMP):
-    f = xbmcvfs.File(stamp, "w")
-    f.write(str(time.time()))
-    f.close()
+    packlib.write_text(stamp, str(time.time()))
 
 
 def cache_image(url):
@@ -122,22 +119,61 @@ def run_pass(monitor):
     return True
 
 
-def loop(monitor):
-    """Runs for the life of the service: reload the home screen after a POV update; when idle,
-    install updates, then pre-load artwork."""
-    while not monitor.abortRequested():
+class Loop:
+    """The service's background work. Each step is run on its own, so one failing doesn't stop the rest."""
+
+    def __init__(self, monitor, started_online=True):
+        self.monitor = monitor
+        self.next_update_try = 0        # time.monotonic(), so a clock change can't block it
+        self.offline_checks = 0 if started_online else OFFLINE_CHECKS
+        self.rows_stale = False
+
+    def reload_rows_when_online(self):
+        """Kodi started before the internet was up (Wi-Fi still connecting): the home rows loaded
+        empty, and nothing would load them again. Once it is up, refresh them."""
+        if self.offline_checks > 0:
+            self.offline_checks -= 1
+            if packlib.online():
+                self.offline_checks = 0
+                self.rows_stale = True
+        if self.rows_stale and packlib.refresh_rows():
+            self.rows_stale = False
+            log("internet is up; refreshed the home rows")
+
+    def update(self):
+        if (not is_idle() or time.time() - last_run(packlib.UPDATE_STAMP) <= UPDATE_EVERY_HOURS * 3600
+                or time.monotonic() < self.next_update_try or not packlib.updates_wanted()):
+            return
+        self.next_update_try = time.monotonic() + RETRY_SECONDS
+        latest = packlib.latest_pack_version()
+        if latest is None:
+            return  # offline: don't use up today's check
+        mark_run(packlib.UPDATE_STAMP)  # first: a pack update restarts this service
+        packlib.install_updates(self.monitor, min_wait=60, quiet=60, limit=900)
         packlib.reload_after_update()
-        if (is_idle() and time.time() - last_run(UPDATE_STAMP) > UPDATE_EVERY_HOURS * 3600
-                and packlib.updates_wanted()):
-            mark_run(UPDATE_STAMP)  # first: a pack update restarts this service
-            packlib.install_updates(monitor, min_wait=60, quiet=60, limit=900)
-            packlib.reload_after_update()
+        if not self.monitor.abortRequested():
+            packlib.warn_if_stuck(latest)
+
+    def prune(self):
         if is_idle() and time.time() - last_run(PRUNE_STAMP) > PRUNE_EVERY_DAYS * 86400:
-            packlib.prune_textures(days=PRUNE_DAYS, keep_going=lambda: is_idle() and not monitor.abortRequested())
+            packlib.prune_textures(days=PRUNE_DAYS, keep_going=lambda: is_idle() and not self.monitor.abortRequested())
             if is_idle():  # finished without being interrupted
                 mark_run(PRUNE_STAMP)
+
+    def prewarm(self):
         if is_idle() and time.time() - last_run() > REFRESH_HOURS * 3600:
-            if run_pass(monitor):
+            if run_pass(self.monitor):
                 mark_run()
-        if monitor.waitForAbort(10):
-            break
+
+    def run(self):
+        while not self.monitor.abortRequested():
+            for step in (packlib.reload_after_update, self.reload_rows_when_online,
+                         self.update, self.prune, self.prewarm):
+                packlib.guarded(step)
+            if self.monitor.waitForAbort(10):
+                break
+
+
+def loop(monitor, started_online=True):
+    """Runs for the life of the service."""
+    Loop(monitor, started_online).run()
